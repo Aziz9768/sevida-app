@@ -17051,6 +17051,16 @@ input.cp-add-select::placeholder{color:var(--ink3);}
         }
         .fr-svc-more:hover { background: #eff0ff !important; color: #443fa7 !important; }
 
+        /* NPI / Atypical circle badges (Providers table) */
+        .npi-type-badge {
+            background: transparent !important;
+            border: 1.5px solid #475569;
+            color: #475569 !important;
+            font-size: 9px !important;
+            font-weight: 700;
+        }
+        .npi-type-badge:hover { background: #475569 !important; color: #fff !important; }
+
         .status-tooltip-box {
             position: fixed;
             background: #1e293b;
@@ -42984,6 +42994,20 @@ function _providerAddressDisplay(p) {
     return parts.join(', ');
 }
 
+// Renders the combined NPI/Atypical table cell: value + circled letter badge with
+// a tooltip ("NPI" or "Atypical"). A provider normally has one or the other, but
+// both are independently optional so both render if both were entered.
+function _providerNpiAtypicalCell(p) {
+    var parts = [];
+    if (p.npi) {
+        parts.push('<span style="white-space:nowrap;">' + escapeHtml(p.npi) + ' <span class="status-info-icon npi-type-badge" data-tooltip="NPI">N</span></span>');
+    }
+    if (p.atypical) {
+        parts.push('<span style="white-space:nowrap;">' + escapeHtml(p.atypical) + ' <span class="status-info-icon npi-type-badge" data-tooltip="Atypical">A</span></span>');
+    }
+    return parts.length ? parts.join('<br>') : '\u2014';
+}
+
 // "Add New" jumps straight to the real page — no picker step anymore.
 window._providerTabOpenAddModal = function() {
     window.renderAddProviderPage();
@@ -43001,6 +43025,8 @@ window.renderAddProviderPage = function() {
     var formCard = _ctCard(null, '<div style="display:grid;grid-template-columns:1fr 1fr;gap:18px 28px;">'
         + field('Provider Name *', '<input type="text" id="ptName" style="' + inputStyle + '"/>')
         + field('Provider Organization', '<input type="text" id="ptOrg" style="' + inputStyle + '"/>')
+        + field('NPI <span class="status-info-icon" data-tooltip="The 10-digit National Provider Identifier assigned by CMS. Use this for typical providers. Example: 1234567890" data-tooltip-wide>i</span>', '<input type="text" id="ptNPI" style="' + inputStyle + '"/>')
+        + field('Atypical <span class="status-info-icon" data-tooltip="The identifier used for atypical providers who do not have an NPI (e.g. non-medical transportation, home-delivered meals). Use this instead of NPI." data-tooltip-wide>i</span>', '<input type="text" id="ptAtypical" style="' + inputStyle + '"/>')
         + field('Provider Source', '<input type="text" id="ptSource" value="User Entered" disabled style="' + inputStyle + 'background:#f1f5f9;color:#64748b;cursor:not-allowed;"/>')
         + field('Start Date *', '<input type="date" id="ptStartDate" style="' + inputStyle + '"/>')
         + field('End Date', '<input type="date" id="ptEndDate" style="' + inputStyle + '"/>')
@@ -43053,6 +43079,8 @@ window._providerTabSaveProvider = function() {
     var record = {
         name: name,
         org: g('ptOrg'),
+        npi: g('ptNPI'),
+        atypical: g('ptAtypical'),
         source: 'User Entered', // hardcoded — every provider added through this page is user-entered, not pulled from an external directory
         start: fmt(gv('ptStartDate')),
         end: fmt(gv('ptEndDate')),
@@ -43476,6 +43504,7 @@ const CareTeamController = {
             return '<tr>'
                 + '<td>' + escapeHtml(p.name || '') + '</td>'
                 + '<td>' + escapeHtml(p.org || '\u2014') + '</td>'
+                + '<td>' + _providerNpiAtypicalCell(p) + '</td>'
                 + '<td>' + escapeHtml(p.source || '\u2014') + '</td>'
                 + '<td>' + escapeHtml(p.start || '\u2014') + '</td>'
                 + '<td>' + escapeHtml(p.end || '\u2014') + '</td>'
@@ -43490,8 +43519,8 @@ const CareTeamController = {
             + '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg> Add New</button>'
             + '</div>'
             + '<div class="ct-table-wrap" style="overflow-x:auto;margin-top:16px;"><table>'
-            + '<thead><tr><th>Provider Name</th><th>Provider Organization</th><th>Provider Source</th><th>Start Date</th><th>End Date</th><th>Address</th><th>Phone Number</th></tr></thead>'
-            + '<tbody>' + (rows || '<tr><td colspan="7" style="color:#94a3b8;text-align:center;padding:16px;">No providers added yet for this member.</td></tr>') + '</tbody>'
+            + '<thead><tr><th>Provider Name</th><th>Provider Organization</th><th>NPI/Atypical</th><th>Provider Source</th><th>Start Date</th><th>End Date</th><th>Address</th><th>Phone Number</th></tr></thead>'
+            + '<tbody>' + (rows || '<tr><td colspan="8" style="color:#94a3b8;text-align:center;padding:16px;">No providers added yet for this member.</td></tr>') + '</tbody>'
             + '</table></div>'
             + '</div>';
     },
