@@ -18335,47 +18335,195 @@ input.cp-add-select::placeholder{color:var(--ink3);}
 .fr-chip-x:hover { color:#374151; }
 </style>
 
+
+<style id="a11y-phase1-css">
+/* ===== Accessibility Phase 1 (DAP) — WCAG 2.2 A/AA quick fixes ===== */
+:root{--a11y-ring-dark:#484581;--a11y-ring-light:#ffffff;--a11y-ring-brand:#4f46e5;}
+
+/* FIX 1 — Visible keyboard focus ring (keyboard only, via :focus-visible; mouse clicks show nothing).
+   Default = two-tone ring: dark outer line + white inner line, so it is visible on white pages,
+   filled buttons and the dark menu. Overrides the ~150 outline:none rules in this file. */
+html:not([data-ring]) *:focus-visible,
+html[data-ring="two-tone"] *:focus-visible{
+  outline:2px solid var(--a11y-ring-dark) !important;
+  outline-offset:2px !important;
+  box-shadow:0 0 0 2px var(--a11y-ring-light) !important;
+}
+html[data-ring="brand"] *:focus-visible{
+  outline:2px solid var(--a11y-ring-brand) !important;outline-offset:2px !important;box-shadow:none !important;
+}
+html[data-ring="dark"] *:focus-visible{
+  outline:3px solid #111827 !important;outline-offset:2px !important;box-shadow:none !important;
+}
+/* the skip-link target is a container: move focus there but do not draw a ring around the whole page */
+#main-content:focus,#main-content:focus-visible{outline:none !important;box-shadow:none !important;}
+
+/* FIX 5 — "Skip to main content": hidden until the first Tab, floats top-left, nothing moves */
+.skip-link{position:fixed;top:12px;left:12px;z-index:2147483000;padding:10px 18px;border-radius:999px;
+  background:#484581;color:#fff;font:600 14px/1.2 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  text-decoration:none;transform:translateY(-300%);transition:none;}
+.skip-link:focus,.skip-link:focus-visible{transform:none;}
+
+/* FIX 3 — logo is now a link */
+a.logo-area{text-decoration:none;color:inherit;}
+
+/* FIX 6 — sign-in page: errors never rely on color alone (icon + text) */
+.login-field-err{display:flex;align-items:flex-start;gap:6px;margin-top:6px;font-size:12px;line-height:1.4;color:#b91c1c;}
+.login-field-err svg{flex:none;margin-top:1px;}
+.login-field-err[hidden]{display:none;}
+#loginErrorRegion:empty{display:none;}
+.login-error-box{display:flex;align-items:flex-start;gap:10px;text-align:left;background:#fef2f2;border:1px solid #fca5a5;
+  border-left:4px solid #b91c1c;color:#7f1d1d;font-size:13px;line-height:1.4;padding:10px 14px;border-radius:8px;margin-bottom:16px;}
+.login-error-box svg{flex:none;margin-top:1px;}
+#loginForm input[aria-invalid="true"]{border-color:#b91c1c !important;}
+
+/* Temporary review panel (delete before sharing the real build) */
+#a11yReview{position:fixed;right:100px;bottom:16px;z-index:2147482000;font:13px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;}
+#a11yReviewToggle{background:#1e1b4b;color:#fff;border:0;border-radius:999px;padding:9px 16px;font:600 13px/1 inherit;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25);}
+#a11yReviewBody{position:absolute;right:0;bottom:46px;width:290px;background:#fff;color:#1e293b;border:1px solid #cbd5e1;border-radius:12px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.2);}
+#a11yReviewBody[hidden]{display:none;}
+#a11yReviewBody fieldset{border:0;margin:0 0 10px;padding:0;}
+#a11yReviewBody legend{font-weight:700;margin-bottom:6px;padding:0;}
+#a11yReviewBody label{display:block;padding:3px 0;cursor:pointer;}
+#a11yReviewBody p{margin:0 0 10px;color:#475569;font-size:12px;}
+#a11yReviewBody button.a11y-secondary{width:100%;background:#fff;color:#1e1b4b;border:1.5px solid #1e1b4b;border-radius:8px;padding:8px 10px;font:600 13px/1 inherit;cursor:pointer;}
+</style>
+
+<style id="a11y-phase1-css-2">
+/* Short screens (zoomed, or small laptop): the whole sidebar scrolls together, so the menu is never squeezed to nothing */
+@media (max-height:640px){
+  .sidebar{overflow-y:auto;overflow-x:hidden;}
+  .sidebar-nav{flex:0 0 auto;overflow:visible;}
+  .sidebar-footer{flex-shrink:0;}
+}
+/* Short screens: the top bar scrolls away with the page instead of eating the screen */
+@media (max-height:640px){
+  .main-content{overflow-y:auto !important;overflow-x:hidden !important;}
+  .main-content > .top-bar{flex:0 0 auto !important;}
+  .main-content > .scroll-body{flex:0 0 auto !important;overflow:visible !important;min-height:0 !important;}
+  .main-content > .scroll-body > #pageContainer{flex:0 0 auto !important;overflow:visible !important;min-height:0 !important;}
+}
+/* temporary review button: smaller when zoomed, so it covers less */
+@media (max-width:960px){
+  #a11yReviewToggle{padding:5px 10px;font-size:11px;}
+  #a11yReview{right:88px;bottom:8px;}
+}
+.skill-preview-card:not(.on){visibility:hidden;transition:transform .3s cubic-bezier(.4,0,.2,1),visibility 0s .3s;}
+.skill-preview-card.on{visibility:visible;transition:transform .3s cubic-bezier(.4,0,.2,1),visibility 0s;}
+/* FIX 6 — sign-in page styled like the real Keycloak page */
+.kc-wrap{min-height:100%;display:flex;flex-direction:column;align-items:center;padding:56px 16px 40px;box-sizing:border-box;font-family:Lato,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#1a1a1a;}
+.kc-logo{display:flex;align-items:center;gap:12px;font-size:30px;font-weight:700;color:#1e1b4b;margin-bottom:28px;}
+.kc-logo-img{height:56px;width:auto;}
+.kc-card{width:100%;max-width:560px;border:1px solid #e0e0e0;border-radius:4px;padding:28px;box-sizing:border-box;text-align:left;background:#fff;}
+.kc-card h1{font-size:24px;font-weight:400;color:#1e1b4b;margin:0 0 24px;}
+.kc-group{margin-bottom:16px;}
+.kc-field{position:relative;background:#f5f5f5;border-bottom:1px solid #6b6b6b;height:56px;}
+.kc-field .kc-ico{position:absolute;left:14px;top:16px;}
+.kc-field input[type=text],.kc-field input[type=password]{width:100%;height:100%;background:transparent;border:0;padding:22px 14px 6px 56px;font-size:16px;color:#1a1a1a;box-sizing:border-box;}
+/* label at 80% strength: rgb(68,44,46) blended on #f5f5f5 = rgb(103,84,86) = about 6.5:1 (was 60% = about 3.7:1, failed 4.5:1) */
+.kc-field label{position:absolute;left:56px;top:18px;font-size:16px;color:#675456;pointer-events:none;transition:top .15s,font-size .15s;}
+.kc-field input:focus ~ label,.kc-field input:not(:placeholder-shown) ~ label{top:7px;font-size:12px;}
+.kc-field.is-invalid{border-bottom:2px solid #b00020;}
+.kc-field.is-invalid label{color:#b00020;}
+.kc-check{display:flex;align-items:center;gap:10px;font-size:15px;margin:18px 0 6px 4px;cursor:pointer;}
+.kc-check input{width:18px;height:18px;}
+.kc-link{display:inline-block;font-size:15px;color:#3730a3;margin:8px 0 12px 4px;}
+.kc-actions{display:flex;justify-content:space-between;align-items:flex-end;margin-top:8px;}
+.kc-realm{font-size:14px;letter-spacing:1px;color:#4b5563;}
+.kc-btn{background:#6200ea;color:#fff;border:0;border-radius:4px;padding:11px 24px;font:700 14px/1 Lato,-apple-system,sans-serif;letter-spacing:1px;text-transform:uppercase;cursor:pointer;box-shadow:0 2px 4px rgba(0,0,0,.25);}
+.kc-note{font-size:12px;color:#595959;margin-top:16px;}
+#loginErrorRegion .login-error-box{margin-bottom:16px;}
+
+/* FIX 4 — table sort buttons (named "Sort by …", state in aria-sort) */
+.a11y-sort-btn{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:inherit;font:inherit;text-transform:inherit;letter-spacing:inherit;}
+.a11y-sort-ico{flex:none;fill:currentColor;opacity:.45;}
+th[aria-sort=ascending] .a11y-sort-ico .up,th[aria-sort=descending] .a11y-sort-ico .dn{opacity:1;}
+th[aria-sort=ascending] .a11y-sort-ico .dn,th[aria-sort=descending] .a11y-sort-ico .up{opacity:.2;}
+th[aria-sort=ascending] .a11y-sort-ico,th[aria-sort=descending] .a11y-sort-ico{opacity:1;}
+.a11y-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
+
+/* FIX 4 — tooltip on keyboard focus AND mouse hover for icon-only buttons (WCAG 1.4.13: dismissible with Esc, hoverable, persistent) */
+#a11yTip{position:fixed;z-index:2147483200;max-width:280px;padding:6px 10px;border-radius:6px;background:#111827;color:#fff;
+  font:500 12px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.3);display:none;}
+#a11yTip.on{display:block;}
+
+/* FIX 2 — layouts must hold at 200% zoom (= about 720 to 960 CSS px wide on a laptop/desktop) */
+@media (max-width:1024px){
+  .contextual-sidebar{right:-420px;}              /* Quick Links panel was leaving an 80px strip on screen */
+  .contextual-sidebar.active{right:0;}
+}
+@media (max-width:960px){
+  .sidebar.collapsed{width:80px;min-width:80px;}   /* an older <=768px rule kept the collapsed menu 180px wide */
+  .app-header{flex-wrap:wrap;row-gap:8px;padding:10px 16px;}
+  .app-search{flex:1 1 180px;min-width:0;}
+  .app-actions{flex-wrap:wrap;justify-content:flex-end;max-width:100%;}
+  button.btn.btn-secondary[onclick*="openTestScenarioModal"]{white-space:nowrap;margin-left:8px !important;}
+  .skill-preview-card{top:auto;bottom:16px;left:96px;right:16px;width:auto;}   /* 80px collapsed menu + 16px gap */
+}
+</style>
 </head>
 <body>
+<a class="skip-link" href="#main-content" id="skipLink">Skip to main content</a>
 
-<!-- LOGIN SCREEN -->
-<div id="loginScreen" style="position:fixed;inset:0;background:linear-gradient(135deg,#1e1b4b 0%,#312e81 50%,#1e1b4b 100%);display:none;align-items:center;justify-content:center;z-index:99999;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">
-  <div style="background:white;border-radius:20px;padding:48px 44px;width:100%;max-width:400px;box-shadow:0 24px 80px rgba(0,0,0,0.3);text-align:center;animation:loginFadeIn 0.5s ease both;">
-    <div style="width:52px;height:52px;background:linear-gradient(135deg,#353182,#6366f1);border-radius:14px;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;box-shadow:0 4px 16px rgba(53,49,130,0.3);">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+<!-- LOGIN SCREEN — rebuilt to match the real Keycloak sign-in page, with the Phase 1 fixes:
+     lang set on <html>, logo has a description, labels at 80% strength, two-level error, announced -->
+<div id="loginScreen" role="dialog" aria-modal="true" aria-labelledby="loginTitle" style="position:fixed;inset:0;background:#fff;display:none;overflow:auto;z-index:99999;">
+ <div class="kc-wrap">
+  <div class="kc-logo" role="img" aria-label="Leap Metrics"><img class="kc-logo-img" src="https://web.dev.leapmetrics.io/img/sevida-icon.png" alt=""><span aria-hidden="true">Leap Metrics</span></div>
+  <form id="loginForm" class="kc-card" novalidate onsubmit="doLogin();return false;">
+    <h1 id="loginTitle">Sign in</h1>
+    <div id="loginErrorRegion" role="alert" aria-live="assertive"></div>
+    <div class="kc-group">
+      <div class="kc-field"><svg class="kc-ico" width="24" height="24" viewBox="0 0 24 24" fill="#000" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><input id="loginUser" type="text" placeholder=" " autocomplete="username" required aria-describedby="loginUserErr"><label for="loginUser">Username or email *</label></div>
+      <div id="loginUserErr" class="login-field-err" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><span></span></div>
     </div>
-    <div style="font-size:11px;font-weight:600;color:#6366f1;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:6px;">Leap Metrics</div>
-    <h1 style="font-size:22px;font-weight:700;color:#1e293b;margin:0 0 6px;">Sevida</h1>
-    <p style="font-size:13px;color:#94a3b8;margin:0 0 32px;">Care Management Platform — Demo</p>
-    <div style="text-align:left;margin-bottom:16px;">
-      <label style="font-size:12px;font-weight:600;color:#374151;display:block;margin-bottom:6px;">Username</label>
-      <input id="loginUser" type="text" placeholder="Enter username" style="width:100%;padding:11px 14px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;outline:none;box-sizing:border-box;transition:border 0.2s;" onfocus="this.style.borderColor='#6366f1'" onblur="this.style.borderColor='#e2e8f0'">
+    <div class="kc-group">
+      <div class="kc-field"><svg class="kc-ico" width="24" height="24" viewBox="0 0 24 24" fill="#000" aria-hidden="true"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg><input id="loginPass" type="password" placeholder=" " autocomplete="current-password" required aria-describedby="loginPassErr"><label for="loginPass">Password *</label></div>
+      <div id="loginPassErr" class="login-field-err" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><span></span></div>
     </div>
-    <div style="text-align:left;margin-bottom:24px;">
-      <label style="font-size:12px;font-weight:600;color:#374151;display:block;margin-bottom:6px;">Password</label>
-      <input id="loginPass" type="password" placeholder="Enter password" style="width:100%;padding:11px 14px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;outline:none;box-sizing:border-box;transition:border 0.2s;" onfocus="this.style.borderColor='#6366f1'" onblur="this.style.borderColor='#e2e8f0'" onkeydown="if(event.key==='Enter')doLogin()">
-    </div>
-    <div id="loginError" style="display:none;background:#fef2f2;border:1px solid #fecaca;color:#dc2626;font-size:12px;padding:10px 14px;border-radius:8px;margin-bottom:16px;">Incorrect username or password.</div>
-    <button onclick="doLogin()" style="width:100%;background:linear-gradient(135deg,#353182,#4f46e5);color:white;border:none;padding:13px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 4px 16px rgba(53,49,130,0.3);">Sign In</button>
-    <p style="font-size:11px;color:#cbd5e1;margin-top:20px;">For review purposes only</p>
-  </div>
+    <label class="kc-check"><input type="checkbox" id="rememberMe"> Remember me</label>
+    <a href="#" class="kc-link" onclick="return false;">Forgot Password?</a>
+    <div class="kc-actions"><span class="kc-realm">LEAP</span><button type="submit" class="kc-btn">Sign in</button></div>
+  </form>
+  <p class="kc-note">For review purposes only</p>
+ </div>
 </div>
-<style>
-@keyframes loginFadeIn { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
-</style>
 <script>
+function loginClearErrors() {
+  document.getElementById('loginErrorRegion').innerHTML = '';
+  ['loginUser','loginPass'].forEach(function(id) {
+    var f = document.getElementById(id); f.removeAttribute('aria-invalid'); f.closest('.kc-field').classList.remove('is-invalid');
+    var e = document.getElementById(id + 'Err'); e.hidden = true; e.querySelector('span').textContent = '';
+  });
+}
+function loginFieldError(id, msg) {
+  var f = document.getElementById(id); f.setAttribute('aria-invalid', 'true'); f.closest('.kc-field').classList.add('is-invalid');
+  var e = document.getElementById(id + 'Err'); e.querySelector('span').textContent = msg; e.hidden = false;
+}
 function doLogin() {
-  const u = document.getElementById('loginUser').value.trim();
-  const p = document.getElementById('loginPass').value.trim();
+  loginClearErrors();
+  var uEl = document.getElementById('loginUser'), pEl = document.getElementById('loginPass');
+  var u = uEl.value.trim(), p = pEl.value.trim();
+  // Level 1: empty field -> icon + text under the field; focus moves to the first problem
+  if (!u) loginFieldError('loginUser', 'Enter your username or email.');
+  if (!p) loginFieldError('loginPass', 'Enter your password.');
+  if (!u || !p) { (!u ? uEl : pEl).focus(); return; }
   if (u === 'sevida' && p === 'demo2026') {
-    document.getElementById('loginScreen').style.opacity = '0';
-    document.getElementById('loginScreen').style.transition = 'opacity 0.4s';
-    setTimeout(() => document.getElementById('loginScreen').style.display = 'none', 400);
+    var s = document.getElementById('loginScreen'); s.style.opacity = '0'; s.style.transition = 'opacity 0.4s';
+    setTimeout(function() { s.style.display = 'none'; s.style.opacity = ''; }, 400);
   } else {
-    document.getElementById('loginError').style.display = 'block';
-    document.getElementById('loginPass').value = '';
+    // Level 2: wrong credentials -> box above the form, announced by the always-present alert region.
+    // Never says which field was wrong (security).
+    document.getElementById('loginErrorRegion').innerHTML = '<div class="login-error-box"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><span>Invalid username or password.</span></div>';
+    pEl.value = ''; uEl.focus();
   }
 }
+function a11yShowSignin() {
+  loginClearErrors();
+  var s = document.getElementById('loginScreen'); s.style.opacity = ''; s.style.display = 'block';
+  setTimeout(function() { document.getElementById('loginUser').focus(); }, 50);
+}
+if (location.hash === '#signin') document.addEventListener('DOMContentLoaded', a11yShowSignin);
 </script>
 <!-- APP LOADER -->
 <div id="appLoader" style="display:flex;position:fixed;inset:0;z-index:99999;background:#f8fafc;flex-direction:column;align-items:center;justify-content:center;gap:0;transition:opacity 0.4s ease;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">
@@ -18481,10 +18629,10 @@ function doLogin() {
     <!-- Sidebar -->
     <div class="sidebar" id="sidebar">
         <div class="sidebar-header">
-            <div class="logo-area">
-                <img src="https://web.dev.leapmetrics.io/img/sevida-icon.png" alt="Leap Metrics Logo" class="logo-img">
-            </div>
-            <button class="toggle-sidebar-btn" id="toggleSidebarBtn">
+            <a href="#" class="logo-area" id="logoHomeLink">
+                <img src="https://web.dev.leapmetrics.io/img/sevida-icon.png" alt="Leap Metrics home" class="logo-img">
+            </a>
+            <button class="toggle-sidebar-btn" id="toggleSidebarBtn" aria-label="Collapse or expand navigation menu">
                 <svg class="icon-collapse" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
                     <path fill-rule="evenodd" d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z"/>
                 </svg>
@@ -18656,7 +18804,7 @@ function doLogin() {
 </div>
 
     <!-- Main Content -->
-    <div class="main-content">
+    <div class="main-content" id="main-content" role="main" tabindex="-1">
         <!-- ══ TOP BAR ══ -->
         <div class="top-bar">
         <!-- App Header - Clean -->
@@ -26383,6 +26531,7 @@ function initializeGlobalSearch() {
     
     // Handle search focus - show recent searches
     searchInput.addEventListener('focus', function() {
+        if (window.__a11yNoOpen) return;   // a11y: Escape returns focus here without re-opening the drawer
         if (searchInput.value.trim().length === 0) {
             showRecentSearches();
             searchDropdown.classList.add('active');
@@ -31469,6 +31618,7 @@ function getMemberListHTML() {
                         <th>Race</th>
                         <th>Care Mgmt. Start</th>
                         <th>Care Mgmt. End</th>
+                        <th data-no-sort style="width:44px;min-width:44px;padding:0;"><span class="a11y-sr-only">Actions</span></th>
                     </tr>
                 </thead>
                 <tbody id="member-table-body">
@@ -31600,7 +31750,7 @@ function renderMemberList(membersData) {
             <td>${member.careMgmtEnd}</td>
             <td style="width:44px;text-align:center;position:relative;">
                 <div class="three-dot-menu" style="display:inline-block;position:relative;">
-                    <button class="three-dot-btn" onclick="event.stopPropagation();toggleMemberRowMenu(this,'${member.id}')" title="Actions">
+                    <button class="three-dot-btn" onclick="event.stopPropagation();toggleMemberRowMenu(this,'${member.id}')" title="Actions" aria-label="More actions for ${member.name}" aria-haspopup="menu">
                         <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="3" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="8" cy="13" r="1.5"/></svg>
                     </button>
                     <div class="three-dot-dropdown" id="row-menu-${member.id}" style="min-width:220px;right:0;left:auto;">
@@ -60667,7 +60817,7 @@ function doReassignCM() {
   (function() {
     for (var i=0;i<SKILLS.length;i++) {
       if (SKILLS[i].state==='pending' && SKILLS[i].source==='skillmaker') {
-        setTimeout((function(sid){return function(){showSkillPreview(sid);};})(SKILLS[i].id), 1200);
+        /* a11y mockup: SkillMaker pop-up stays closed by default. Call showSkillPreview('' + SKILLS[i].id + '') to open it manually. */
         break;
       }
     }
@@ -101356,5 +101506,239 @@ body.sp-edit-mode-active .vida-sparkle-widget-btn[data-usp] { display: none !imp
   micBtn.style.justifyContent = 'center';
 
   window.VidaVoice = { open: openVoiceFS, close: closeVoiceFS, get active(){ return voiceActive; } };
+})();
+</script>
+
+<!-- ===== Accessibility Phase 1: runtime naming layer, skip link, review panel ===== -->
+<div id="a11yLive" class="a11y-sr-only" aria-live="polite" aria-atomic="true"></div>
+<div id="a11yReview" role="region" aria-label="Accessibility review controls (temporary)" data-a11y-review>
+  <button type="button" id="a11yReviewToggle" aria-expanded="false" aria-controls="a11yReviewBody">Accessibility review</button>
+  <div id="a11yReviewBody" hidden>
+    <fieldset>
+      <legend>Focus ring style (fix 1)</legend>
+      <label><input type="radio" name="a11yRing" value="two-tone" checked> Two-tone (recommended)</label>
+      <label><input type="radio" name="a11yRing" value="brand"> Single brand color</label>
+      <label><input type="radio" name="a11yRing" value="dark"> Single dark</label>
+    </fieldset>
+    <p>Press <b>Tab</b> to see the ring, <b>Shift + Tab</b> to go back. Mouse clicks do not show it. First Tab on a fresh page shows the skip link (fix 5). To check fix 2, press <b>Ctrl and +</b> until the browser says 200%.</p>
+    <button type="button" id="a11yOpenSignin" class="a11y-secondary">Preview sign-in page (fix 6)</button>
+  </div>
+</div>
+<script id="a11y-phase1-js">
+(function () {
+  document.documentElement.setAttribute('data-ring', 'two-tone');
+  var uid = 0;
+
+  // Fix 5 — skip link: move focus to the main area (everything right of the menu)
+  document.getElementById('skipLink').addEventListener('click', function (e) {
+    e.preventDefault();
+    var m = document.getElementById('main-content');
+    if (m) { m.focus(); m.scrollIntoView({ block: 'start' }); }
+  });
+
+  // Fix 3 — logo link goes home (Dashboard in this mockup)
+  var logo = document.getElementById('logoHomeLink');
+  if (logo) logo.addEventListener('click', function (e) {
+    e.preventDefault();
+    var d = document.getElementById('navDashboard'); if (d) d.click();
+  });
+
+  function say(msg) { var l = document.getElementById('a11yLive'); if (l) { l.textContent = ''; setTimeout(function () { l.textContent = msg; }, 30); } }
+  function clean(t) { return (t || '').replace(/[ⓘ]/g, '').replace(/\s+/g, ' ').trim(); }
+
+  // ---------- Fix 4: names ----------
+  var STATIC = { aiSendBtn: 'Send message', taskSelectAll: 'Select all tasks', taskPageInput: 'Page number', taskRowsPerPage: 'Rows per page' };
+  var CLOSE = /^[xX×✕✖]$/, MORE = /^[⋮⋯…]$/;
+  function rowName(el) {
+    var tr = el.closest('tr,[role=row]'); if (!tr) return '';
+    var cells = [].slice.call(tr.querySelectorAll('td,[role=cell]')).filter(function (c) { return clean(c.textContent); });
+    var a = tr.querySelector('a'), txt = clean(a ? a.textContent : '');
+    if (!txt) txt = cells.slice(0, 2).map(function (c) { return clean(c.textContent); }).join(' ');   // no link: first two filled cells identify the row
+    return txt.slice(0, 60);
+  }
+  function panelTitle(b) {
+    var c = b.closest('[class*=header],[class*=-hd],[class*=-h],.modal-h,.dr-h');
+    var h = c && c.querySelector('h1,h2,h3,h4,[class*=title]');
+    var t = h ? clean(h.textContent) : '';
+    return (t && t !== clean(b.textContent)) ? t : '';
+  }
+  function hasLabel(el) {
+    if (el.getAttribute('aria-label') || el.getAttribute('aria-labelledby')) return true;
+    if (el.id && document.querySelector('label[for="' + CSS.escape(el.id) + '"]')) return true;
+    return !!el.closest('label');
+  }
+  function nameButtons() {
+    document.querySelectorAll('button,[role=button]').forEach(function (b) {
+      if (b.closest('[data-a11y-review]') || b.getAttribute('aria-label') || b.getAttribute('aria-labelledby')) return;
+      var t = clean(b.textContent), n = '';
+      if (!t) { n = STATIC[b.id] || b.title || ''; var r = rowName(b); if (n && r) n += ' for ' + r; }
+      else if (CLOSE.test(t)) { var pt = panelTitle(b); n = 'Close' + (pt ? ' ' + pt : ''); }
+      else if (MORE.test(t)) { var rn = rowName(b); n = 'More actions' + (rn ? ' for ' + rn : ''); }
+      if (!n) return;
+      b.setAttribute('aria-label', n);
+      b.querySelectorAll('svg').forEach(function (v) { v.setAttribute('aria-hidden', 'true'); });
+    });
+  }
+  function nameFields() {
+    document.querySelectorAll('.field > label:not([for])').forEach(function (l) {        // label next to its field but not linked
+      var f = l.parentElement.querySelector('input,select,textarea'); if (!f) return;
+      if (!f.id) f.id = 'a11y-f-' + (++uid); l.htmlFor = f.id;
+    });
+    document.querySelectorAll('input:not([type=hidden]),textarea,select').forEach(function (el) {
+      if (el.closest('[data-a11y-review]') || hasLabel(el)) return;
+      var n = STATIC[el.id] || '';
+      if (!n && el.type === 'checkbox') { var r = rowName(el); n = r ? 'Select ' + r : (el.value && el.value !== 'on' ? el.value : ''); }
+      if (!n && el.tagName === 'SELECT' && el.options.length) { var o = clean(el.options[0].textContent); n = /^All /i.test(o) ? 'Filter by ' + o.replace(/^All /i, '') : o; }
+      if (!n && (el.classList.contains('page-input') || (el.type === 'number' && el.previousElementSibling && /prev/i.test(el.previousElementSibling.textContent)))) n = 'Page number';
+      if (!n) n = (el.getAttribute('placeholder') || el.title || '').replace(/^[^A-Za-z0-9]+/, '').trim();
+      if (n) el.setAttribute('aria-label', n);
+    });
+  }
+
+  // ---------- Fix 4: sortable tables with named sort buttons ----------
+  function sortBy(tbl, i, th, ths) {
+    var dir = th.getAttribute('aria-sort') === 'ascending' ? 'descending' : 'ascending';
+    ths.forEach(function (h) { if (h.hasAttribute('aria-sort')) h.setAttribute('aria-sort', 'none'); });
+    th.setAttribute('aria-sort', dir);
+    var body = tbl.tBodies[0], rows = [].slice.call(body.rows);
+    var val = function (r) { return clean(r.cells[i] ? r.cells[i].textContent : ''); };
+    var num = rows.every(function (r) { var v = val(r).replace(/[$,%]/g, ''); return v === '' || (v !== '' && isFinite(v)); });
+    rows.sort(function (a, b) {
+      var x = val(a), y = val(b);
+      var c = num ? (parseFloat(x) || 0) - (parseFloat(y) || 0) : x.localeCompare(y, undefined, { numeric: true, sensitivity: 'base' });
+      return dir === 'ascending' ? c : -c;
+    });
+    rows.forEach(function (r) { body.appendChild(r); });
+    say('Table sorted by ' + clean(th.textContent) + ', ' + dir);
+  }
+  function makeSortable(tbl) {
+    if (tbl.querySelector('.a11y-sort-btn') || !tbl.tHead || !tbl.tBodies[0]) return;
+    var hr = tbl.tHead.rows[tbl.tHead.rows.length - 1]; if (!hr) return;
+    var ths = [].slice.call(hr.cells), body = tbl.tBodies[0];
+    if (body.rows.length < 2 || ths.length < 3) return;
+    for (var k = 0; k < body.rows.length; k++) if (body.rows[k].cells.length < ths.length) return;   // skip tables with spanning/detail rows (an extra trailing actions column is fine)
+    ths.forEach(function (th, i) {
+      var txt = clean(th.textContent);
+      if (!txt || /^actions?$/i.test(txt) || th.hasAttribute('data-no-sort') || th.querySelector('input,button,select')) return;
+      var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'a11y-sort-btn';
+      btn.setAttribute('aria-label', 'Sort by ' + txt);
+      while (th.firstChild) btn.appendChild(th.firstChild);
+      btn.insertAdjacentHTML('beforeend', '<svg class="a11y-sort-ico" width="10" height="14" viewBox="0 0 10 14" aria-hidden="true"><path class="up" d="M5 0L9 5.5H1z"/><path class="dn" d="M5 14L1 8.5h8z"/></svg>');
+      th.appendChild(btn); th.setAttribute('aria-sort', 'none');
+      btn.addEventListener('click', function (e) { e.stopPropagation(); sortBy(tbl, i, th, ths); });
+    });
+  }
+
+  // ---------- Global search drawer: keyboard support (opened on focus, used to stay open until a mouse click) ----------
+  var gsInput = document.getElementById('globalSearchInput'), gsDrop = document.getElementById('searchDropdown');
+  var gsBox = gsInput && gsInput.closest('.app-search');
+  function gsOpen() { return !!gsDrop && gsDrop.classList.contains('active'); }
+  function gsClose(refocus) {
+    if (!gsDrop) return; gsDrop.classList.remove('active');
+    if (refocus && gsInput) { window.__a11yNoOpen = true; gsInput.focus(); setTimeout(function () { window.__a11yNoOpen = false; }, 0); }
+  }
+  function markSearchItems() {                                       // chips and results were plain divs: make them real, focusable buttons
+    if (!gsDrop) return;
+    gsDrop.querySelectorAll('.filter-chip,[onclick]').forEach(function (el) {
+      if (el.hasAttribute('data-a11y-click')) return;
+      el.setAttribute('data-a11y-click', '1'); el.setAttribute('tabindex', '0'); el.setAttribute('role', 'button');
+      if (el.classList.contains('filter-chip')) el.setAttribute('aria-pressed', el.classList.contains('active') ? 'true' : 'false');
+    });
+  }
+  if (gsBox) {
+    var ptrDown = false;
+    gsBox.addEventListener('mousedown', function () { ptrDown = true; });
+    document.addEventListener('mouseup', function () { setTimeout(function () { ptrDown = false; }, 0); });
+    gsBox.addEventListener('focusout', function (e) {               // Tab (or Shift+Tab) out of the search area closes the drawer
+      if (ptrDown) return;
+      if (!gsBox.contains(e.relatedTarget)) gsClose(false);
+    });
+    gsBox.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && gsOpen()) { e.preventDefault(); e.stopPropagation(); gsClose(true); }   // Esc closes, focus goes back to the box
+      else if (e.key === 'ArrowDown' && e.target === gsInput) {                                         // Arrow Down moves into the drawer
+        if (!gsOpen() && !gsInput.value.trim()) gsInput.dispatchEvent(new Event('input'));
+        setTimeout(function () { markSearchItems(); var f = gsDrop.querySelector('[data-a11y-click]'); if (f) f.focus(); }, 0);
+        e.preventDefault();
+      }
+    });
+  }
+  document.addEventListener('keydown', function (e) {               // Enter / Space activates the chips and results
+    var el = e.target.closest && e.target.closest('[data-a11y-click]');
+    if (el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); el.click(); }
+  });
+  document.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('.filter-chip')) setTimeout(function () {
+      document.querySelectorAll('#searchDropdown .filter-chip').forEach(function (c) { c.setAttribute('aria-pressed', c.classList.contains('active') ? 'true' : 'false'); });
+    }, 0);
+  });
+
+  // ---------- Fix 4: visible tooltip for icon-only buttons on keyboard focus and mouse hover ----------
+  var tip = document.createElement('div'); tip.id = 'a11yTip'; tip.setAttribute('aria-hidden', 'true'); document.body.appendChild(tip);
+  var tipFor = null, hideT = null, showT = null;
+  function markTips() {
+    document.querySelectorAll('button[aria-label],[role=button][aria-label],a[aria-label],a.logo-area,.nav-item[title]').forEach(function (b) {
+      if (b.closest('[data-a11y-review]') || b.id === 'skipLink') return;
+      var isNav = b.classList.contains('nav-item'), isLogo = b.id === 'logoHomeLink';
+      if (!isNav && !isLogo && clean(b.textContent)) return;         // buttons with visible text need no tooltip
+      var txt = isNav ? b.getAttribute('title') : isLogo ? ((b.querySelector('img') || {}).alt || '') : b.getAttribute('aria-label');
+      if (!txt) return;
+      b.setAttribute('data-a11y-tip', txt);
+      if (isNav) b.setAttribute('aria-label', txt);
+      b.removeAttribute('title');                                    // avoid a second, native tooltip on hover
+    });
+  }
+  function placeTip(el) {
+    var txt = el.getAttribute('data-a11y-tip'); if (!txt) return false;
+    if (el.classList.contains('nav-item') && !el.closest('.sidebar.collapsed')) return false;   // menu text already visible
+    tip.textContent = txt; tip.classList.add('on'); tipFor = el;
+    var r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+    var top = r.bottom + 8; if (top + h > innerHeight - 8) top = r.top - h - 8;
+    var left = r.left + r.width / 2 - w / 2; left = Math.max(8, Math.min(left, innerWidth - w - 8));
+    tip.style.top = Math.round(top) + 'px'; tip.style.left = Math.round(left) + 'px';
+    return true;
+  }
+  function hideTip() { clearTimeout(showT); clearTimeout(hideT); tip.classList.remove('on'); tipFor = null; }
+  document.addEventListener('focusin', function (e) {
+    var el = e.target.closest && e.target.closest('[data-a11y-tip]');
+    if (el && el.matches(':focus-visible')) { clearTimeout(hideT); placeTip(el); } else hideTip();   // keyboard focus only
+  });
+  document.addEventListener('focusout', hideTip);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && tip.classList.contains('on')) hideTip(); });   // dismissible
+  document.addEventListener('mouseover', function (e) {
+    var el = e.target.closest && e.target.closest('[data-a11y-tip]');
+    if (el) { clearTimeout(hideT); clearTimeout(showT); showT = setTimeout(function () { placeTip(el); }, 350); }
+    else if (e.target === tip || tip.contains(e.target)) clearTimeout(hideT);                    // hoverable: pointer can move onto the tooltip
+  });
+  document.addEventListener('mouseout', function (e) {
+    var el = e.target.closest && e.target.closest('[data-a11y-tip]');
+    if (el || e.target === tip) { clearTimeout(showT); hideT = setTimeout(function () { if (!(tipFor && tipFor.matches(':focus-visible'))) hideTip(); }, 150); }
+  });
+  window.addEventListener('scroll', function () {                // focusing an item scrolls it into view: follow it, don't hide
+    if (!tipFor) return;
+    if (tipFor.matches(':focus-visible')) placeTip(tipFor); else hideTip();
+  }, true);
+  tip.style.pointerEvents = 'auto';
+
+  function enhance() { nameButtons(); nameFields(); markSearchItems(); markTips(); document.querySelectorAll('table').forEach(makeSortable); }
+  var t; new MutationObserver(function () { clearTimeout(t); t = setTimeout(enhance, 150); })
+    .observe(document.body, { childList: true, subtree: true });
+  enhance();
+
+  // ---------- Fix 2: at 200% zoom the viewport is about 720 to 960 CSS px: give the content room ----------
+  var mq = window.matchMedia('(max-width: 960px)'), auto = false;
+  function narrow() {
+    var sb = document.getElementById('sidebar'), btn = document.getElementById('toggleSidebarBtn'); if (!sb || !btn) return;
+    if (mq.matches && !sb.classList.contains('collapsed')) { btn.click(); auto = true; }
+    else if (!mq.matches && auto && sb.classList.contains('collapsed')) { btn.click(); auto = false; }
+  }
+  mq.addEventListener('change', narrow); narrow(); window.addEventListener('load', narrow);
+
+  // ---------- Review panel ----------
+  var tg = document.getElementById('a11yReviewToggle'), body = document.getElementById('a11yReviewBody');
+  tg.addEventListener('click', function () { var open = body.hidden; body.hidden = !open; tg.setAttribute('aria-expanded', String(open)); });
+  document.querySelectorAll('input[name=a11yRing]').forEach(function (r) {
+    r.addEventListener('change', function () { document.documentElement.setAttribute('data-ring', r.value); });
+  });
+  document.getElementById('a11yOpenSignin').addEventListener('click', function () { a11yShowSignin(); });
 })();
 </script>
