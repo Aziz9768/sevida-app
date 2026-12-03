@@ -19780,13 +19780,13 @@ th.fm-cc input:checked,th.fm-cc input:indeterminate{background:#3E5FCA;border-co
       ['Enrolled', 'completed', 'org', null, 0, ML, 'Nov 24, 2026'], ['Declined', 'rejected', 'org', 'cancelled', 0, ML, 'Dec 1, 2026'], ['Waitlisted', null, 'none', null, 12]]),
     LK('gender', 'Gender', 'Patient.gender', [
       ['Male', 'male', 'global', 'male'], ['Female', 'female', 'global', 'female'],
-      ['Non-binary', 'other', 'org', null, 0, ML, 'Nov 24, 2026'], ['Prefer not to say', 'unknown', 'org', null, 0, DK, 'Nov 10, 2026']]),
+      ['Non-binary', 'other', 'org', null, 0, ML, 'Nov 24, 2026'], ['Prefer not to say', null, 'none', null, 2]]),
     LK('referral', 'Referral status', 'Task.status', [
       ['New', 'draft', 'global', 'draft'], ['Sent', 'requested', 'global', 'requested'], ['Accepted', 'accepted', 'global', 'accepted'],
-      ['Declined', 'rejected', 'global', 'rejected'], ['Cancelled', 'cancelled', 'global', 'cancelled'], ['Completed', 'completed', 'global', 'completed']]),
+      ['Declined', 'rejected', 'global', 'rejected'], ['Cancelled', 'cancelled', 'global', 'cancelled'], ['Completed', 'completed', 'global', 'completed'], ['Pending Review', null, 'none', null, 4]]),
     LK('task', 'Task status', 'Task.status', [
       ['Open', 'requested', 'global', 'requested'], ['In Progress', 'in-progress', 'global', 'in-progress'], ['On Hold', 'on-hold', 'global', 'on-hold'],
-      ['Completed', 'completed', 'global', 'completed'], ['Cancelled', 'cancelled', 'global', 'cancelled']]),
+      ['Completed', 'completed', 'global', 'completed'], ['Cancelled', 'cancelled', 'global', 'cancelled'], ['Waiting on Member', null, 'none', null, 7]]),
     LK('marital', 'Marital status', 'Patient.maritalStatus', [
       ['Married', 'M', 'global', 'M'], ['Single', 'S', 'global', 'S'], ['Divorced', 'D', 'global', 'D'], ['Widowed', 'W', 'global', 'W'],
       ['Domestic Partner', 'T', 'org', null, 0, DK, 'Nov 10, 2026'], ['Separated', null, 'none', null, 0]])
@@ -19798,8 +19798,7 @@ th.fm-cc input:checked,th.fm-cc input:indeterminate{background:#3E5FCA;border-co
       { t: 'Dec 1, 2026, 10:42 AM', who: 'Maria Lopez', lk: 'Engagement status', v: 'Declined', from: 'cancelled', to: 'rejected' },
       { t: 'Nov 24, 2026, 3:15 PM', who: 'Maria Lopez', lk: 'Engagement status', v: 'Enrolled', from: null, to: 'completed' },
       { t: 'Nov 24, 2026, 3:12 PM', who: 'Maria Lopez', lk: 'Gender', v: 'Non-binary', from: null, to: 'other' },
-      { t: 'Nov 10, 2026, 11:05 AM', who: 'Daniel Kim', lk: 'Marital status', v: 'Domestic Partner', from: null, to: 'T' },
-      { t: 'Nov 10, 2026, 11:02 AM', who: 'Daniel Kim', lk: 'Gender', v: 'Prefer not to say', from: null, to: 'unknown' }
+      { t: 'Nov 10, 2026, 11:05 AM', who: 'Daniel Kim', lk: 'Marital status', v: 'Domestic Partner', from: null, to: 'T' }
     ]
   };
 
@@ -19870,9 +19869,9 @@ th.fm-cc input:checked,th.fm-cc input:indeterminate{background:#3E5FCA;border-co
     var seen = (un && r.seen) ? ' <span class="fm-chip seen" title="This value was already sent on real records with no code">Seen in ' + r.seen + ' events</span>' : '';
     var chk = S.bulk ? '<td class="fm-cc"><input type="checkbox" data-sel="' + i + '" aria-label="Select ' + esc(r.v) + '"' + (S.sel[i] ? ' checked' : '') + '></td>' : '';
     return '<tr data-i="' + i + '" class="' + (un ? 'fm-un' : '') + (S.bulk && S.sel[i] ? ' fm-sl' : '') + '">' + chk +
-      '<td><button type="button" class="fm-vl" data-act="view" data-i="' + i + '">' + esc(r.v) + '</button></td>' +
+      '<td>' + esc(r.v) + '</td>' +
       '<td>' + dash(r.code) + seen + '</td><td>' + dash(r.by) + '</td><td>' + dash(r.on) + '</td>' +
-      '<td class="fm-ac"><button type="button" class="fm-kb" data-act="menu" data-i="' + i + '" aria-haspopup="menu" aria-expanded="false" aria-label="Actions for ' + esc(r.v) + '">' + I.dots + '</button></td></tr>';
+      '<td class="fm-ac">' + (S.admin ? '<button type="button" class="fm-kb" data-act="menu" data-i="' + i + '" aria-haspopup="menu" aria-expanded="false" aria-label="Actions for ' + esc(r.v) + '">' + I.dots + '</button>' : '') + '</td></tr>';
   }
 
   function render() {
@@ -19936,10 +19935,9 @@ th.fm-cc input:checked,th.fm-cc input:indeterminate{background:#3E5FCA;border-co
   function openMenu(btn) {
     closeMenu(true);
     var i = +btn.getAttribute('data-i'), lk = lkObj(S.lk), r = lk.rows[i];
-    var items = [['view', I.eye, 'View']];
-    if (S.admin) items.push(r.src === 'none' ? ['add', I.add, 'Add'] : ['edit', I.edit, 'Edit']);
+    var items = [r.src === 'none' ? ['add', I.add, 'Add', 'Map FHIR code'] : ['edit', I.edit, 'Edit', 'Edit FHIR code']];
     var el = document.createElement('div'); el.className = 'fm-menu'; el.setAttribute('role', 'menu'); el.setAttribute('aria-label', 'Actions for ' + r.v);
-    el.innerHTML = items.map(function (it) { return '<button type="button" role="menuitem" tabindex="-1" data-do="' + it[0] + '">' + it[1] + '<span>' + it[2] + '</span></button>'; }).join('');
+    el.innerHTML = items.map(function (it) { return '<button type="button" role="menuitem" tabindex="-1" data-do="' + it[0] + '" data-a11y-tip="' + it[3] + '" aria-label="' + it[2] + ', ' + it[3].toLowerCase() + '">' + it[1] + '<span>' + it[2] + '</span></button>'; }).join('');
     document.body.appendChild(el);
     var rc = btn.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
     el.style.left = Math.max(8, rc.right - w) + 'px';
@@ -19960,7 +19958,7 @@ th.fm-cc input:checked,th.fm-cc input:indeterminate{background:#3E5FCA;border-co
       var b = ev.target.closest('[data-do]'); if (!b) return;
       var act = b.getAttribute('data-do'), row = S.menu.i, opener = S.menu.btn;
       closeMenu(true); S.opener = opener;
-      openDlg(act === 'view' ? 'view' : act === 'add' ? 'add' : 'update', row);
+      openDlg(act === 'add' ? 'add' : 'update', row);
     });
     document.addEventListener('mousedown', outsideMenu, true);
     window.addEventListener('resize', onResize);
@@ -19989,8 +19987,8 @@ th.fm-cc input:checked,th.fm-cc input:indeterminate{background:#3E5FCA;border-co
   }
   function dlgHTML() {
     if (S.dlg.mode === 'bulk') return bulkHTML();
-    var d = S.dlg, lk = lkObj(d.lk), r = lk.rows[d.i], edit = d.mode !== 'view';
-    var title = d.mode === 'add' ? 'Add FHIR Code Mapping' : d.mode === 'update' ? 'Update FHIR Code Mapping' : 'View FHIR Code Mapping';
+    var d = S.dlg, lk = lkObj(d.lk), r = lk.rows[d.i], edit = true;
+    var title = d.mode === 'add' ? 'Add FHIR Code Mapping' : 'Update FHIR Code Mapping';
     var cur = (d.val != null) ? d.val : (r.code || '');
     var info = '', field;
     if (edit) {
@@ -20007,8 +20005,7 @@ th.fm-cc input:checked,th.fm-cc input:indeterminate{background:#3E5FCA;border-co
     }
     var hint = edit ? 'Sent to FHIR field <code>' + esc(lk.target) + '</code>' + ((d.mode === 'update' && r.src === 'org' && r.def) ? '. Leave empty to go back to the global default (<code>' + esc(r.def) + '</code>).' : '') : '';
     var foot;
-    if (d.mode === 'view') foot = '<button type="button" class="fm-pdb fm-pdb-c" data-p="close">Close</button>' + (S.admin ? '<button type="button" class="fm-pdb fm-pdb-p" data-p="edit">Edit</button>' : '');
-    else foot = '<button type="button" class="fm-pdb fm-pdb-c" data-p="close">Cancel</button><button type="button" class="fm-pdb fm-pdb-p" data-p="submit">Submit</button>';
+    foot = '<button type="button" class="fm-pdb fm-pdb-c" data-p="close">Cancel</button><button type="button" class="fm-pdb fm-pdb-p" data-p="submit">Submit</button>';
     return '<div class="fm-pdh"><h2 class="fm-pdt" id="fm-pt">' + title + '</h2><button type="button" class="fm-pdx" data-p="close" aria-label="Close">' + I.close + '</button></div>' +
       '<div class="fm-pdbd">' + info +
       '<div class="fm-pdr"><span class="fm-pdl">Lookup name</span><div class="fm-pdv">' + esc(lk.name) + '</div></div>' +
@@ -20027,7 +20024,6 @@ th.fm-cc input:checked,th.fm-cc input:indeterminate{background:#3E5FCA;border-co
     m.addEventListener('click', function (e) {
       var b = e.target.closest('[data-p]'); if (!b) return; var a = b.getAttribute('data-p');
       if (a === 'close') closeDlg();
-      else if (a === 'edit') { S.dlg.mode = 'update'; S.dlg.val = null; paintDlg(); }
       else if (a === 'submit') submitDlg();
     });
     m.addEventListener('input', function (e) {
@@ -20143,7 +20139,6 @@ th.fm-cc input:checked,th.fm-cc input:indeterminate{background:#3E5FCA;border-co
     root.addEventListener('click', function (e) {
       var b = e.target.closest('[data-act]'); if (!b) return; var a = b.getAttribute('data-act');
       if (a === 'menu') { if (S.menu && S.menu.btn === b) closeMenu(); else openMenu(b); }
-      else if (a === 'view') { S.opener = b; openDlg('view', +b.getAttribute('data-i')); }
       else if (a === 'tab') setTab(b.getAttribute('data-tab'));
       else if (a === 'bulk') {
         if (!S.bulk) { S.bulk = true; S.sel = {}; render(); var al = $('fm-all'); if (al) al.focus(); return; }
@@ -104027,6 +104022,7 @@ body.sp-edit-mode-active .vida-sparkle-widget-btn[data-usp] { display: none !imp
   function placeTip(el) {
     var txt = el.getAttribute('data-a11y-tip'); if (!txt) return false;
     if (el.classList.contains('nav-item') && !el.closest('.sidebar.collapsed')) return false;   // menu text already visible
+    if (el.getAttribute('aria-expanded') === 'true') return false;                              // its menu is open: the tooltip would sit on top of it
     tip.textContent = txt; tip.classList.add('on'); tipFor = el;
     var r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
     var top = r.bottom + 8; if (top + h > innerHeight - 8) top = r.top - h - 8;
@@ -104040,6 +104036,7 @@ body.sp-edit-mode-active .vida-sparkle-widget-btn[data-usp] { display: none !imp
     if (el && el.matches(':focus-visible')) { clearTimeout(hideT); placeTip(el); } else hideTip();   // keyboard focus only
   });
   document.addEventListener('focusout', hideTip);
+  document.addEventListener('click', function (e) { var el = e.target.closest && e.target.closest('[data-a11y-tip][aria-haspopup]'); if (el) hideTip(); });   // opening a menu hides the button's tooltip
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && tip.classList.contains('on')) hideTip(); });   // dismissible
   document.addEventListener('mouseover', function (e) {
     var el = e.target.closest && e.target.closest('[data-a11y-tip]');
