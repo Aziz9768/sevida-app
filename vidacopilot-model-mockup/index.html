@@ -19705,7 +19705,7 @@ th.fm-cc input:checked,th.fm-cc input:indeterminate{background:#3E5FCA;border-co
 (function () {
   if (!window.SvDT) return;
   var CFG = [
-    { key: 'app-agents', tbody: 'a-tb', title: 'Application agents', noun: 'agents', ph: 'Search agents', hide: '#pg-app-agents .fb', filters: ['Status', 'Model', 'Bound skill'] },
+    { key: 'app-agents', tbody: 'a-tb', title: 'Application agents', noun: 'agents', ph: 'Search agents', hide: '#pg-app-agents .fb', filters: function () { return window._agVer === 2 ? ['Status', 'Model', 'Trigger', 'Owner', 'Bound skill'] : ['Status', 'Model', 'Bound skill']; } },
     { key: 'sys-agents', tbody: 'sys-agents-tb', title: 'System agents', noun: 'agents', ph: 'Search agents', filters: ['Type', 'Status', 'Model'] },
     { key: 'sparkles', tbody: 'sp-tb', title: 'Sparkles', noun: 'sparkles', ph: 'Search sparkles', hide: '#pg-sparkles .fb', filters: ['Status', 'Capability', 'Location'] },
     { key: 'skills', tbody: 'sk-tb', title: 'Skills', noun: 'skills', ph: 'Search skills', hide: '#pg-skills .fb', filters: ['State', 'Model', 'Updated by'] },
@@ -19723,7 +19723,7 @@ th.fm-cc input:checked,th.fm-cc input:indeterminate{background:#3E5FCA;border-co
     if (c.hide) [].forEach.call(document.querySelectorAll(c.hide), function (n) { n.style.display = 'none'; });
     SvDT.mount({
       key: c.key, table: t, original: t.closest('.card'), title: c.title, noun: c.noun, searchPlaceholder: c.ph,
-      filters: c.filters.map(function (l) { return { id: l.toLowerCase().replace(/[^a-z0-9]+/g, '-'), label: l, col: l }; })
+      filters: (typeof c.filters === 'function' ? c.filters() : c.filters).map(function (l) { return { id: l.toLowerCase().replace(/[^a-z0-9]+/g, '-'), label: l, col: l }; })
     });
   }
   function scan() {
@@ -20659,7 +20659,7 @@ if (location.hash === '#signin') document.addEventListener('DOMContentLoaded', a
             <div class="pg" id="pg-app-agents">
       <div class="ph">
         <div><div class="ph-t">Application agents</div><div class="ph-s">UI-triggered agents that appear as action buttons in the care manager app. Each calls a skill with patient context.</div></div>
-        <div class="ph-a" style="gap:12px;"><label for="mdl-role" style="font-size:12px;color:var(--ink3);">Viewing as</label><select id="mdl-role" class="mdl-sel" onchange="mdlSetRole(this.value)"><option value="admin">Admin</option><option value="care_manager">Care Manager</option></select><button class="btnp" onclick="openNewAppAgentModal()">+ New application agent</button></div>
+        <div class="ph-a" style="gap:12px;"><label for="ag-version" style="font-size:12px;color:var(--ink3);">Version</label><select id="ag-version" class="mdl-sel" onchange="agSetVersion(this.value)"><option value="1">Version 1</option><option value="2" selected>Version 2 &middot; 09 Dec 2026</option></select><label for="mdl-role" style="font-size:12px;color:var(--ink3);">Viewing as</label><select id="mdl-role" class="mdl-sel" onchange="mdlSetRole(this.value)"><option value="admin">Admin</option><option value="care_manager">Care Manager</option></select><button class="btnp" onclick="openNewAppAgentModal()">+ New application agent</button></div>
       </div>
       <div class="stats" style="margin-bottom:18px;">
         <div class="stat"><div class="stat-l">Active</div><div class="stat-v">12</div><div class="stat-d">+2 this week</div></div>
@@ -21101,7 +21101,8 @@ if (location.hash === '#signin') document.addEventListener('DOMContentLoaded', a
             <label for="mdl-version" style="font-size:12px;color:var(--ink3);">Version</label>
             <select id="mdl-version" class="mdl-sel" onchange="mdlSetVersion(this.value)">
               <option value="1">Version 1</option>
-              <option value="2" selected>Version 2 &middot; 03 Dec 2026</option>
+              <option value="2">Version 2 &middot; 03 Dec 2026</option>
+              <option value="3" selected>Version 3 &middot; 09 Dec 2026</option>
             </select>
           </div>
           <div id="mdl-period-wrap" style="display:flex;align-items:center;gap:6px;">
@@ -55292,7 +55293,67 @@ function doReassignCM() {
     return '<span class="chip c-er"><span class="dot d-id"></span> Draft</span>';
   }
 
+
+  // ── APPLICATION AGENTS — VERSIONS ── Version 1 = the page as it was. Version 2 = changes from the Application agents research (Dec 2026). Default: Version 2.
+  window._agVer = 2;
+  var AG_HEAD = {"1": {"cg": "<col style=\"width:15%\"><col style=\"width:14%\"><col style=\"width:140px\"><col style=\"width:150px\"><col style=\"width:120px\"><col style=\"width:110px\"><col style=\"width:120px\"><col style=\"width:80px\"><col style=\"width:140px\">", "th": "<tr><th>Agent name</th><th>Intent description</th><th>Bound skill</th><th>Model</th><th>Sparkles<span class=\"cp-info-icon\" title=\"Sparkles that trigger this Agent, and where each one is placed\" style=\"margin-left:4px;color:rgba(255,255,255,.75);\">\u24d8</span></th><th>Last run</th><th>Status</th><th>Active</th><th></th></tr>"}, "2": {"cg": "<col style=\"width:14%\"><col style=\"width:15%\"><col style=\"width:130px\"><col style=\"width:150px\"><col style=\"width:160px\"><col style=\"width:130px\"><col style=\"width:110px\"><col style=\"width:105px\"><col style=\"width:150px\"><col style=\"width:70px\"><col style=\"width:140px\">", "th": "<tr><th>Agent name</th><th>Intent description</th><th>Bound skill</th><th>Model</th><th>Trigger</th><th>Owner</th><th>Sparkles<span class=\"cp-info-icon\" title=\"Sparkles that trigger this Agent, and where each one is placed\" style=\"margin-left:4px;color:rgba(255,255,255,.75);\">\u24d8</span></th><th>Last run</th><th>Status</th><th>Active</th><th></th></tr>"}};
+  function agApplyHead(){
+    var tb = document.getElementById('a-tb'); var t = tb && tb.closest('table'); if(!t) return;
+    var ver = String(window._agVer);
+    if(t.dataset.agv === ver) return;
+    if(window.SvDT && SvDT.get && SvDT.get('app-agents')){ SvDT.setActive('app-agents', false); SvDT.destroy('app-agents'); }   // the table goes back to its card first, then the filter bar is rebuilt for this version
+    var cg = t.querySelector('colgroup'), th = t.querySelector('thead');
+    if(cg) cg.innerHTML = AG_HEAD[ver].cg;
+    if(th) th.innerHTML = AG_HEAD[ver].th;
+    t.style.minWidth = (ver==='2') ? '1500px' : '';
+    t.dataset.agv = ver;
+  }
+  window.agSetVersion = function(v){
+    window._agVer = (parseInt(v,10)===1) ? 1 : 2;
+    var s = document.getElementById('ag-version'); if(s) s.value = String(window._agVer);
+    rA();
+  };
+  function agStatusHint(a){
+    if(a.status==='draft') return '<div class="td-sub">Hidden from care managers</div>';
+    if(a.status==='review') return '<div class="td-sub">Waiting for an admin to approve</div>';
+    return '';
+  }
+  // Version 2: who made and changed the agent, and what it did last. Runs is a proposal to test.
+  function agHistoryHtml(a, ovField, muted){
+    function v(x){ return x ? esc(x) : muted('Not recorded'); }
+    var runs = '';
+    (a.recentRuns||[]).forEach(function(rid){
+      var r = null; for(var j=0;j<RUNS.length;j++){ if(RUNS[j].id===rid){ r = RUNS[j]; break; } }
+      if(r) runs += '<div class="mr" data-run-id="'+esc(r.id)+'" style="display:flex;align-items:center;gap:10px;"><span class="mt">'+esc(r.id)+'</span>'+statusChip(r.status)+'<span class="td-sub">'+esc(r.duration||'')+(r.cost?' · '+esc(r.cost):'')+'</span></div>';
+    });
+    return '<div class="cp-section"><div class="cp-section-hd">History</div>'
+      +'<div class="g2" style="margin-top:12px;">'+ovField('Created by', v(a.createdBy))+ovField('Created on', v(a.createdAt))+'</div>'
+      +'<div class="g2">'+ovField('Updated by', v(a.updatedBy))+ovField('Updated on', v(a.updatedAt))+'</div></div>'
+      +'<div class="cp-section"><div class="cp-section-hd">Runs <span class="chip c-wa" style="margin-left:8px;font-weight:500;">Proposal</span></div>'
+      +'<div style="margin-top:12px;">'+ovField('Last run', a.lastRun && a.lastRun!=='Never' ? esc(a.lastRun) : muted('Never run'))+'</div>'
+      +(runs ? '<div style="display:flex;flex-direction:column;gap:6px;">'+runs+'</div>' : '<div style="color:var(--mu);font-size:12.5px;padding:2px 0 4px;">No runs yet.</div>')
+      +'</div>';
+  }
+  // Version 2: required fields are marked the same way on the new-agent form and the edit form
+  window.agMarkRequired = function(prefix){
+    ['name','desc','model'].forEach(function(k){
+      var el = document.getElementById(prefix+'-'+k); if(!el) return;
+      el.setAttribute('aria-required','true');
+      var f = el.closest('.field'), lab = f && f.querySelector('label');
+      if(lab && !lab.querySelector('.ag-req')) lab.insertAdjacentHTML('beforeend','<span class="ag-req" aria-hidden="true" style="color:#c0392b;"> *</span>');
+    });
+    var host = prefix==='na' ? document.querySelector('.create-page .cp-section') : document.getElementById('dr-a-edit');
+    if(host && !host.querySelector('.ag-req-note')) host.insertAdjacentHTML('afterbegin','<div class="td-sub ag-req-note" style="margin:0 0 8px;"><span style="color:#c0392b;">*</span> Required</div>');
+  };
+  function agEditBtn(){
+    if(window._agVer===2 && window.SEVIDA_ROLE==='care_manager')
+      return '<span class="td-sub" style="margin-left:auto;align-self:center;">View only. Only an admin can edit this agent. <span class="chip c-wa">Proposal</span></span>';
+    return '<button class="btnp" style="margin-left:auto;" onclick="_drAgentEnterEdit(this)">Edit</button>';
+  }
+
   window.rA = function() {
+    agApplyHead();
+    var v2 = window._agVer === 2;
     var q = document.getElementById('a-q') ? document.getElementById('a-q').value.toLowerCase() : '';
     var sf = document.getElementById('a-s') ? document.getElementById('a-s').value : '';
     var rows = AGENTS.filter(function(a) {
@@ -55332,10 +55393,11 @@ function doReassignCM() {
         + '<td style="font-size:12px;color:var(--ink3);max-width:180px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;">' + esc(a.desc) + '</td>'
         + '<td style="white-space:normal;overflow:visible;text-overflow:clip;">' + (a.skill ? chip(a.skill, 'c-pri') : '<span style="color:var(--mu);font-size:12px;">Auto-routed</span>') + '</td>'
         + '<td style="white-space:normal;overflow:visible;text-overflow:clip;">' + (window.mdlV2 ? window.mdlV2.listCell(a, esc) : chip(a.model, 'c-def')) + '</td>'
+        + (v2 ? '<td style="font-size:12px;white-space:normal;">' + (a.trigger ? esc(a.trigger) : '<span style="color:var(--mu);">Not set</span>') + '</td><td style="font-size:12px;white-space:normal;">' + (a.owner ? esc(a.owner) : '<span style="color:var(--mu);">Not set</span>') + '</td>' : '')
         + '<td style="font-size:12px;"><span class="sk-hover-trigger">' + sparkLabel + sparkPop + '</span></td>'
         + '<td style="font-size:12px;">' + esc(a.lastRun) + '</td>'
-        + '<td style="white-space:normal;overflow:visible;text-overflow:clip;">' + statusChip(a.status) + '</td>'
-        + '<td><div class="sw' + (isActive ? ' on' : '') + '" data-toggle-agent="' + esc(a.id) + '"></div></td>'
+        + '<td style="white-space:normal;overflow:visible;text-overflow:clip;">' + statusChip(a.status) + (v2 ? agStatusHint(a) : '') + '</td>'
+        + '<td><div class="sw' + (isActive ? ' on' : '') + '" data-toggle-agent="' + esc(a.id) + '"' + (v2 && window.SEVIDA_ROLE === 'care_manager' ? ' aria-disabled="true" title="Only an admin can switch an agent on or off" style="opacity:.45;cursor:not-allowed;"' : '') + '></div></td>'
         + '<td style="white-space:nowrap;"><button class="btn" style="font-size:11px;padding:3px 8px;margin-right:4px;" onclick="event.stopPropagation();testAgent(\'' + esc(a.id) + '\')">&#10022; Test</button><button class="btn" style="font-size:11px;padding:3px 8px;" data-dup-agent="' + esc(a.id) + '">&#10064; Copy</button></td>'
         + '</tr>';
     }
@@ -55343,6 +55405,7 @@ function doReassignCM() {
     if (tb) tb.innerHTML = h;
     var bn = document.getElementById('a-flag-banner'); if (bn) bn.innerHTML = window.mdlV2 ? window.mdlV2.banner() : '';
     var rs = document.getElementById('mdl-role'); if (rs) rs.value = window.SEVIDA_ROLE || 'admin';
+    var nb = document.querySelector('#pg-app-agents .ph-a .btnp'); if (nb) { var lock = v2 && window.SEVIDA_ROLE === 'care_manager'; nb.disabled = lock; nb.style.opacity = lock ? '.5' : ''; nb.title = lock ? 'Only an admin can create an agent' : ''; }
   };
 
   window.testAgent = function(id){
@@ -55794,6 +55857,7 @@ function doReassignCM() {
             +ovField('Analytics', a.analytics!==false?'<span class="chip c-ok">On</span>':'<span class="chip c-def">Off</span>')
           +'</div>'
         +'</div>'
+        +(window._agVer===2 ? agHistoryHtml(a, ovField, muted) : '')
         +'<div class="cp-section">'
           +'<div class="cp-section-hd">Guardrails</div>'
           +'<div style="margin-top:12px;">'+(a.guardrails&&a.guardrails.length?a.guardrails.map(function(g){return chip(g,'c-pri');}).join(' '):muted('None configured'))+'</div>'
@@ -55914,6 +55978,7 @@ function doReassignCM() {
     aeRenderResourceChips(_drAEl);
     aeRenderToneChips(_drAEl);
     aeRenderGuardrailChips(_drAEl);
+    if(window._agVer===2) agMarkRequired('ae');
     _drAgentRenderFooter(_drAEl, false);
     _drAEl.classList.add('on');
   }
@@ -55930,7 +55995,7 @@ function doReassignCM() {
     if (!f) return;
     f.innerHTML = editMode
       ? '<button class="btn" onclick="_drAgentCancelEdit(this)">Cancel</button><button class="btnp" style="margin-left:auto;" onclick="if(window._drAgentId)saveAgent(this,window._drAgentId)">Save changes</button>'
-      : '<button class="btn" onclick="if(window._drAgentId)testAgent(window._drAgentId)">Run now</button><button class="btn" data-close-dr="dr-a" data-close-detail="1">Back</button><button class="btnp" style="margin-left:auto;" onclick="_drAgentEnterEdit(this)">Edit</button>';
+      : '<button class="btn" onclick="if(window._drAgentId)testAgent(window._drAgentId)">Run now</button><button class="btn" data-close-dr="dr-a" data-close-detail="1">Back</button>' + agEditBtn();
   }
   window._drAgentEnterEdit = function(btn) {
     var root = _drScopeRoot(btn);
@@ -56789,8 +56854,9 @@ function doReassignCM() {
     var owner       = (document.getElementById('na-owner').value || '').trim();
     var tagsRaw     = (document.getElementById('na-tags').value || '').trim();
     var tags        = tagsRaw ? tagsRaw.split(',').map(function(t){return t.trim();}).filter(Boolean) : [];
-    if (!name) { toast('Please enter an agent name'); return; }
-    if (!desc) { toast('Please enter a description'); return; }
+    if (!name) { toast('Please enter an agent name'); return false; }
+    if (!desc) { toast('Please enter a description'); return false; }
+    if (window._agVer===2 && !model) { toast('Please choose a model'); return false; }
     // New fields
     var category    = (document.getElementById('na-category')||{}).value || '';
     var role        = (document.getElementById('na-role')||{}).value.trim();
@@ -58425,6 +58491,7 @@ function doReassignCM() {
     var tog = e.target.closest('[data-toggle-agent]');
     if (tog) {
       e.stopPropagation();
+      if(window._agVer===2 && window.SEVIDA_ROLE==='care_manager'){ toast('Only an admin can switch an agent on or off'); return; }
       var id = tog.getAttribute('data-toggle-agent');
       var agent = null;
       for (var i = 0; i < AGENTS.length; i++) { if (AGENTS[i].id === id) { agent = AGENTS[i]; break; } }
@@ -59621,6 +59688,10 @@ function doReassignCM() {
     var foot = '<button class="btn" onclick="closeCreatePage(\'app-agents\')">Cancel</button>'
       +'<button class="btn" onclick="createAgent(\'draft\');closeCreatePage(\'app-agents\')">Save as Draft</button>'
       +'<button class="btnp" onclick="createAgent(\'active\');closeCreatePage(\'app-agents\')">Create agent</button>';
+    if(window._agVer===2) foot = '<span class="td-sub" style="margin-right:auto;align-self:center;max-width:420px;">Save as Draft keeps the agent hidden from care managers until an admin activates it.</span>'
+      +'<button class="btn" onclick="closeCreatePage(\'app-agents\')">Cancel</button>'
+      +'<button class="btn" onclick="if(createAgent(\'draft\')!==false)closeCreatePage(\'app-agents\')">Save as Draft</button>'
+      +'<button class="btnp" onclick="if(createAgent(\'active\')!==false)closeCreatePage(\'app-agents\')">Create agent</button>';
     showCreatePage('app-agents', 'New application agent', 'UI-triggered agents that appear as action buttons in the care manager app', body, foot);
     // Paint initial chip-row state (defaults + empty placeholders) now that the DOM exists
     naRenderSkillChips();
@@ -59628,6 +59699,7 @@ function doReassignCM() {
     naRenderToneChips();
     naRenderGuardrailChips();
     naRenderToolChips();
+    if(window._agVer===2) agMarkRequired('na');
   };
   window.openNewAppAgentModal = function() {
     var tileBase = 'flex:1;border:1px solid var(--ln);border-radius:12px;padding:20px;cursor:pointer;transition:border-color .15s,background .15s;background:var(--bg);';
@@ -63741,6 +63813,7 @@ function doReassignCM() {
       {id:'gemini-2.5-flash-lite', name:'Gemini 2.5 Flash-Lite', desc:'Fastest, most budget-friendly multimodal model in the 2.5 family.', caps:['text','vision','audio','structured','tools'], ctx:1048576, maxOut:null, pIn:null, pOut:null},
       {id:'gemini-3.1-pro-preview', name:'Gemini 3.1 Pro (Preview)', desc:'Pro-tier reasoning model, currently in preview.', caps:['text','vision','audio','structured','tools'], ctx:null, maxOut:null, pIn:null, pOut:null},
       {id:'gemini-3.5-flash-lite', name:'Gemini 3.5 Flash-Lite', desc:'Fastest, most cost-effective 3.5 model for high-throughput work.', caps:['text','vision','structured','tools'], ctx:null, maxOut:null, pIn:null, pOut:null},
+      {id:'gemini-3.5-flash', v3:true, name:'Gemini 3.5 Flash', desc:'Fast, balanced model for everyday agent work.', caps:['text','vision','audio','structured','tools'], ctx:null, maxOut:null, pIn:null, pOut:null},
       {id:'gemini-3.6-flash', name:'Gemini 3.6 Flash', desc:'Previous-generation Flash model balancing speed and multimodal ability.', caps:['text','vision','audio','structured','tools'], ctx:null, maxOut:null, pIn:null, pOut:null},
       {id:'gemini-3.8-flash', name:'Gemini 3.8 Flash', desc:'Most capable Flash model, built for long software tasks, agents and enterprise workflows.', caps:['text','vision','audio','structured','tools'], ctx:null, maxOut:null, pIn:null, pOut:null},
       {id:'gemini-3.8-live', name:'Gemini 3.8 Live', desc:'Low-latency voice agent model for live conversations.', caps:['text','audio','tools'], ctx:null, maxOut:null, pIn:null, pOut:null},
@@ -63771,7 +63844,7 @@ function doReassignCM() {
     return found;
   }
   // ── VERSIONS ── Version 1 = the registry above (unchanged). Version 2 = Google (Gemini) only, default.
-  var _mdlVersion = 2, _mdlQ = '', _mdlFEnv = '', _mdlFProv = '', _mdlFModel = '';
+  var _mdlVersion = 3, _mdlQ = '', _mdlFEnv = '', _mdlFProv = '', _mdlFModel = '';
   var MDL_TODAY = new Date(2026, 11, 3);
   function _mdlU(){ return {7:_mdlZero(), 30:_mdlZero(), 90:_mdlZero()}; }
   // Version 2 = the router's approved list (requirement FR-301): 3 Gemini (Google only). Read-only: engineering changes it in code.
@@ -63786,7 +63859,18 @@ function doReassignCM() {
     'gemini-3.5-flash-lite':{r:26150,i:12800000,o:2100000}, 'gemini-3.1-pro-preview':{r:3260,i:6900000,o:1700000}};
   MDL_REGISTRY_V2.forEach(function(m){ var u = MDL_USE_V2[m.mid] || _mdlZero(); m.use = {7:u, 30:u, 90:u}; });
   window.MDL_REGISTRY_V2 = MDL_REGISTRY_V2;
-  function mdlRegistryNow(){ return _mdlVersion===2 ? MDL_REGISTRY_V2 : MDL_REGISTRY; }
+  // Version 3 = whatever the router has switched on (Claude and Gemini), the same five the agent form offers on Dev. Read-only.
+  // host/region/multi/env/retires are demo values. No price, usage or "updated by": the list holds none of them.
+  var MDL_REGISTRY_V3 = [
+    {mid:'claude-sonnet-4-6', status:'active', host:'Anthropic API', region:'us', multi:true, env:{dev:1,preprod:1,prod:1}, retires:null},
+    {mid:'claude-haiku-4-5-20251001', status:'active', host:'Anthropic API', region:'us', multi:false, env:{dev:1,preprod:1,prod:1}, retires:null},
+    {mid:'gemini-2.5-flash', status:'active', host:'Google Vertex', region:'us-east1', multi:false, env:{dev:1,preprod:1,prod:0}, retires:null},
+    {mid:'gemini-3.5-flash', status:'active', host:'Google Vertex', region:'global', multi:true, env:{dev:1,preprod:0,prod:0}, retires:null},
+    {mid:'gemini-3.1-pro-preview', status:'active', host:'Google Vertex', region:'us-east1', multi:true, env:{dev:1,preprod:0,prod:0}, retires:'2027-06-15'}
+  ];
+  window.MDL_REGISTRY_V3 = MDL_REGISTRY_V3;
+  function mdlV2Reg(){ return _mdlVersion===3 ? MDL_REGISTRY_V3 : MDL_REGISTRY_V2; }   // the approved list of whichever version is open (2 or 3)
+  function mdlRegistryNow(){ return _mdlVersion===3 ? MDL_REGISTRY_V3 : (_mdlVersion===2 ? MDL_REGISTRY_V2 : MDL_REGISTRY); }
   function mdlReg(mid){ return mdlRegistryNow().find(function(m){ return m.mid===mid; }); }
 
   // Skills that use a model — read from the Model stored on each Skill. Only Active Skills count as "currently using" it.
@@ -63813,7 +63897,7 @@ function doReassignCM() {
       routes: routes
     };
   }
-  function mdlUse(m){ return _mdlVersion===2 ? mdlUseRange(m.mid) : (m.use[_mdlPeriod] || _mdlZero()); }
+  function mdlUse(m){ return _mdlVersion>=2 ? mdlUseRange(m.mid) : (m.use[_mdlPeriod] || _mdlZero()); }
   function mdlCost(m){
     var c = mdlCat(m.mid), u = mdlUse(m);
     if(!c || c.pIn==null || c.pOut==null) return null;
@@ -63896,8 +63980,8 @@ function doReassignCM() {
           + it('Hosting', esc(m.host)) + it('Region', esc(m.region)+(m.region==='global'?' <span class="td-sub">(no data-location promise)</span>':'')) + it('Multi-Step Agents', m.multi ? 'Yes' : 'No')
           + it('Retires On', m.retires ? mdlFmtDate(new Date(m.retires+'T00:00:00')) : 'Not announced'))
       + card('Technical Information', it('Context Window', mdlNum(c.ctx,'tokens')) + it('Maximum Output', mdlNum(c.maxOut,'tokens')))
-      + card('Pricing', it('Input Price', '&mdash;') + it('Output Price', '&mdash;'))
-      + card('Usage', it('Requests', u.r.toLocaleString()) + it('Input Tokens', u.i.toLocaleString()) + it('Output Tokens', u.o.toLocaleString()) + it('Total Tokens', (u.i+u.o).toLocaleString()), esc(mdlRange().label))
+      + (_mdlVersion===3 ? '' : card('Pricing', it('Input Price', '&mdash;') + it('Output Price', '&mdash;')))
+      + (_mdlVersion===3 ? '' : card('Usage', it('Requests', u.r.toLocaleString()) + it('Input Tokens', u.i.toLocaleString()) + it('Output Tokens', u.o.toLocaleString()) + it('Total Tokens', (u.i+u.o).toLocaleString()), esc(mdlRange().label)))
       + '</div>';
     document.getElementById('dr-model-f').innerHTML = '<button class="btn" data-close-dr="dr-model">Back</button>';
   }
@@ -63905,7 +63989,7 @@ function doReassignCM() {
   function mdlShapeDp(){
     var dp = _el('dp-models'); if(!dp || !dp.classList.contains('on')) return;
     var old = dp.querySelector('.mdp-bc'); if(old) old.remove();
-    if(_mdlVersion!==2){ dp.classList.remove('mdp'); return; }
+    if(_mdlVersion<2){ dp.classList.remove('mdp'); return; }
     dp.classList.add('mdp');
     var t = dp.querySelector('.detail-page-title'); if(!t) return;
     var bc = document.createElement('nav'); bc.className = 'mdp-bc'; bc.setAttribute('aria-label','Breadcrumb');
@@ -63920,7 +64004,7 @@ function doReassignCM() {
   function _el(id){ return document.getElementById(id); }
 
   function mdlApplyVersionUI(){
-    var v2 = _mdlVersion===2;
+    var v2 = _mdlVersion>=2;
     var sel = _el('mdl-version'); if(sel) sel.value = String(_mdlVersion);
     var add = _el('mdl-add-btn'); if(add) add.style.display = v2 ? 'none' : '';
     var tool = _el('mdl-toolbar'); if(tool) tool.style.display = 'none';   // search, filters and the date range now live in the shared table component (SvDT)
@@ -63931,7 +64015,7 @@ function doReassignCM() {
     var sub = _el('mdl-sub'); if(sub) sub.textContent = v2
       ? 'View the AI models available in the application and see which agents use them.'
       : 'View and manage the AI models available in the application, see where they are used, and track usage and cost.';
-    var tb = _el('mdl-table'); if(tb) tb.style.minWidth = v2 ? '1780px' : '920px';
+    var tb = _el('mdl-table'); if(tb) tb.style.minWidth = (_mdlVersion===3) ? '1000px' : (v2 ? '1780px' : '920px');
   }
 
   // FR-403: the built-in steps that are fixed to one model, written down in one list (demo values)
@@ -63940,6 +64024,12 @@ function doReassignCM() {
     {step:'SkillFinderAgent', what:'Finds the skill that matches the request', mid:'gemini-3.5-flash-lite'},
     {step:'ConverterAgent', what:'Converts tool output into the format the skill expects', mid:'gemini-3.8-flash'}
   ];
+  var MDL_FIXED_STEPS_V3 = [
+    {step:'IntentAgent', what:'Reads the request and decides what is being asked', mid:'claude-haiku-4-5-20251001'},
+    {step:'SkillFinderAgent', what:'Finds the skill that matches the request', mid:'claude-sonnet-4-6'},
+    {step:'ConverterAgent', what:'Converts tool output into the format the skill expects', mid:'claude-haiku-4-5-20251001'}
+  ];
+  function mdlFixed(){ return _mdlVersion===3 ? MDL_FIXED_STEPS_V3 : MDL_FIXED_STEPS; }
   function mdlRenderFixed(v2){
     var w = _el('mdl-fixed-wrap'); if(!w) return;
     w.style.display = 'none'; w.innerHTML = ''; return;   // FR-403 is a list kept in the system, not a screen: the table is not shown (data stays in MDL_FIXED_STEPS)
@@ -63947,7 +64037,7 @@ function doReassignCM() {
     w.innerHTML = '<div class="card"><div class="ch"><h3>Steps fixed to a model</h3></div><div class="cb p0">'
       +'<div style="padding:12px 16px 4px;font-size:13px;color:#666;">These built-in steps always use the model shown. Every other step, such as the planner and the answer step, uses the model set on the agent.</div>'
       +'<table class="tbl" style="table-layout:auto;"><thead><tr><th style="width:200px;">Step</th><th>What it does</th><th style="width:200px;">Model</th></tr></thead><tbody>'
-      + MDL_FIXED_STEPS.map(function(f){ var c = mdlCat(f.mid); return '<tr><td><span class="mdl-mono">'+esc(f.step)+'</span></td><td>'+esc(f.what)+'</td><td><a href="#" class="mdl-link" data-mid="'+esc(f.mid)+'">'+esc(c.name)+'</a></td></tr>'; }).join('')
+      + mdlFixed().map(function(f){ var c = mdlCat(f.mid); return '<tr><td><span class="mdl-mono">'+esc(f.step)+'</span></td><td>'+esc(f.what)+'</td><td><a href="#" class="mdl-link" data-mid="'+esc(f.mid)+'">'+esc(c.name)+'</a></td></tr>'; }).join('')
       +'</tbody></table></div></div>';
   }
   window.MDL_FIXED_STEPS = MDL_FIXED_STEPS;
@@ -63957,14 +64047,14 @@ function doReassignCM() {
   function mdlRenderSettingsModels(){
     var card = _el('st-frontier-card'); if(!card) return;
     if(_stOrig===null) _stOrig = card.innerHTML;
-    if(_mdlVersion!==2){ card.innerHTML = _stOrig; return; }
-    var rows = MDL_REGISTRY_V2.map(function(m){
+    if(_mdlVersion<2){ card.innerHTML = _stOrig; return; }
+    var rows = mdlV2Reg().map(function(m){
       var c = mdlCat(m.mid);
       var envs = [['dev','Dev'],['preprod','Preprod'],['prod','Prod']].filter(function(e){ return m.env && m.env[e[0]]; }).map(function(e){ return '<span class="chip c-ok">'+e[1]+'</span>'; }).join(' ');
       var n = mdlRefs(m.mid).agents.length;
       return '<tr><td><div class="rt">'+esc(c.name)+'</div><div class="rs">'+esc(c._provider)+'</div></td><td><span class="mdl-mono">'+esc(c.id)+'</span></td><td>'+(envs || '<span class="mdl-muted">Not enabled</span>')+'</td><td>'+n+(n===1?' agent':' agents')+'</td></tr>';
     }).join('');
-    card.innerHTML = '<div class="ch"><h3>Approved models</h3><span class="chip c-def">'+MDL_REGISTRY_V2.length+' models</span></div><div class="cb p0">'
+    card.innerHTML = '<div class="ch"><h3>Approved models</h3><span class="chip c-def">'+mdlV2Reg().length+' models</span></div><div class="cb p0">'
       +'<div style="padding:12px 16px 4px;font-size:13px;color:#666;">Read-only. This is the same list as the Models page, so every screen shows the same models.</div>'
       +'<table class="tbl" style="table-layout:fixed;width:100%;min-width:0;"><colgroup><col style="width:27%"><col style="width:31%"><col style="width:26%"><col style="width:16%"></colgroup><thead><tr><th>Model</th><th>Model ID</th><th>Enabled in</th><th>Used by</th></tr></thead><tbody>'+rows+'</tbody></table>'
       +'<div style="padding:12px 16px;"><button class="btn" onclick="var n=document.querySelector(\'.nv[data-p=models]\'); if(n) n.click();">Open Models page</button></div></div>';
@@ -64087,21 +64177,21 @@ function doReassignCM() {
       +mdlTh('Hosting &middot; region','Who runs the model and where. Global means there is no promise about where data is kept, so compliance checks this before patient data is sent.','width:195px;')
       +mdlTh('Retires on','The date the provider switches the model off. Move agents to another model before then.','width:140px;')
       +mdlTh('Used by','How many application agents use this model right now.','width:105px;')
-      +mdlTh('Usage','Tokens and requests for the period chosen above. A request is one call to the model, and one agent run can make several.','width:135px;',true)
+      +(_mdlVersion===3 ? '' : mdlTh('Usage','Tokens and requests for the period chosen above. A request is one call to the model, and one agent run can make several.','width:135px;',true)
       +mdlTh('Updated by','Who last changed this model in the approved list.','width:135px;')
-      +mdlTh('Updated on','When this model was last changed in the approved list.','width:130px;')+'</tr>';
+      +mdlTh('Updated on','When this model was last changed in the approved list.','width:130px;'))+'</tr>';
     mdlFillFilters();
-    mdlFillPeriod();
-    var all = MDL_REGISTRY_V2, rows = all.filter(mdlMatches);
+    if(_mdlVersion!==3) mdlFillPeriod();
+    var all = mdlV2Reg(), rows = all.filter(mdlMatches);
     var cnt = _el('mdl-count'); if(cnt) cnt.textContent = rows.length===all.length ? all.length+' models' : rows.length+' of '+all.length+' models';
     var clr = _el('mdl-f-clear'); if(clr) clr.style.display = (_mdlQ || _mdlFEnv || _mdlFProv || _mdlFModel) ? '' : 'none';
     if(!rows.length){
-      tb.innerHTML = '<tr class="mdl-empty"><td colspan="9">No models match your search or filters.</td></tr>';
+      tb.innerHTML = '<tr class="mdl-empty"><td colspan="'+(_mdlVersion===3?6:9)+'">No models match your search or filters.</td></tr>';
       return;
     }
     tb.innerHTML = rows.map(function(m){
       var c = mdlCat(m.mid);
-      var agents = mdlRefs(m.mid).agents.length, isOn = m.status==='active', u = mdlUseRange(m.mid);
+      var agents = mdlRefs(m.mid).agents.length, isOn = m.status==='active', u = (_mdlVersion===3 ? null : mdlUseRange(m.mid));
       var envs = [['dev','Dev'],['preprod','Preprod'],['prod','Prod']].filter(function(e){ return m.env && m.env[e[0]]; })
         .map(function(e){ return '<span class="chip c-ok">'+e[1]+'</span>'; }).join(' ');
       return '<tr data-mdl-row="'+esc(m.mid)+'"'+(isOn?'':' class="mdl-off"')+'>'
@@ -64111,9 +64201,9 @@ function doReassignCM() {
         +'<td>'+esc(m.host)+' &middot; '+esc(m.region)+(m.region==='global'?'<div class="td-sub">No data-location promise</div>':'')+'</td>'
         +'<td data-sort="'+(m.retires||'9999')+'">'+(m.retires ? mdlFmtDate(new Date(m.retires+'T00:00:00')) : '<span class="mdl-muted">Not announced</span>')+'</td>'
         +'<td>'+(agents ? '<span class="mdl-ub" tabindex="0" role="button" aria-label="'+agents+(agents===1?' agent':' agents')+' use '+esc(c.name)+'. Show the list." data-mid="'+esc(m.mid)+'">'+agents+(agents===1?' agent':' agents')+'</span>' : '0 agents')+'</td>'
-        +'<td>'+(u.r ? '<div style="font-weight:500;">'+mdlFmtTok(u.i+u.o)+' tokens</div><div class="td-sub">'+u.r.toLocaleString()+(u.r===1?' request':' requests')+'</div>' : '<span class="mdl-muted">No usage yet</span>')+'</td>'
+        +(_mdlVersion===3 ? '' : ('<td>'+(u.r ? '<div style="font-weight:500;">'+mdlFmtTok(u.i+u.o)+' tokens</div><div class="td-sub">'+u.r.toLocaleString()+(u.r===1?' request':' requests')+'</div>' : '<span class="mdl-muted">No usage yet</span>')+'</td>'
         +'<td>'+esc(m.by)+'</td>'
-        +'<td data-sort="'+mdlIso(m.on)+'">'+mdlFmtDate(new Date(MDL_TODAY.getTime() - m.on*86400000))+'</td>'
+        +'<td data-sort="'+mdlIso(m.on)+'">'+mdlFmtDate(new Date(MDL_TODAY.getTime() - m.on*86400000))+'</td>'))
         +'</tr>';
     }).join('');
   }
@@ -64122,7 +64212,7 @@ function doReassignCM() {
     var tb = _el('mdl-tb'); if(!tb) return;
     mdlApplyVersionUI();
     mdlMenuClose(false);
-    if(_mdlVersion===2){ mdlMountTable(); mdlRenderV2(tb); if(window._mdlDr) window._mdlDr.update(); if(window.SvDT) SvDT.refresh('models'); }
+    if(_mdlVersion>=2){ mdlMountTable(); mdlRenderV2(tb); if(window._mdlDr){ window._mdlDr.style.display = (_mdlVersion===3 ? 'none' : ''); if(_mdlVersion!==3) window._mdlDr.update(); } if(window.SvDT) SvDT.refresh('models'); }
     else { if(window.SvDT) SvDT.setActive('models', false); mdlRenderV1(tb); }
   };
 
@@ -64142,7 +64232,7 @@ function doReassignCM() {
     var tbl = _el('mdl-table');
     SvDT.mount({
       key:'models', table:tbl, original:tbl.closest('.card'), title:'Models', noun:'models', searchPlaceholder:'Search models',
-      railTop:window._mdlDr, extraActive:function(){ return _mdlUP!=='week'; }, pageSizes:[10,25,50],
+      railTop:window._mdlDr, extraActive:function(){ return _mdlVersion!==3 && _mdlUP!=='week'; }, pageSizes:[10,25,50],
       filters:[
         {id:'prov', label:'Provider', col:'Provider'},
         {id:'model', label:'Model', col:'Model'}
@@ -64161,7 +64251,7 @@ function doReassignCM() {
   function mdlFillFilters(){
     var pv = _el('mdl-f-prov'), mv = _el('mdl-f-model'); if(!pv || !mv) return;
     var provs = [], models = [];
-    MDL_REGISTRY_V2.forEach(function(m){ var c = mdlCat(m.mid); if(!c) return; if(provs.indexOf(c._provider)<0) provs.push(c._provider); if(!_mdlFProv || c._provider===_mdlFProv) models.push({mid:m.mid, name:c.name}); });
+    mdlV2Reg().forEach(function(m){ var c = mdlCat(m.mid); if(!c) return; if(provs.indexOf(c._provider)<0) provs.push(c._provider); if(!_mdlFProv || c._provider===_mdlFProv) models.push({mid:m.mid, name:c.name}); });
     provs.sort();
     pv.innerHTML = '<option value="">All</option>' + provs.map(function(p){ return '<option value="'+esc(p)+'">'+esc(p)+'</option>'; }).join('');
     pv.value = _mdlFProv;
@@ -64173,6 +64263,10 @@ function doReassignCM() {
   var MDL_AGENT_V2 = {a1:'Gemini 3.8 Flash', a2:'Gemini 3.5 Flash-Lite', a3:'Gemini 2.5 Pro', a4:'Gemini 3.8 Flash', a5:'Sevida-Med-7B',
     a6:'Gemini 3.8 Flash', a7:'Gemini 3.5 Flash-Lite', a8:'Gemini 3.5 Flash-Lite', a9:'Gemini 3.8 Flash', a10:'Gemini 3.1 Pro (Preview)', a11:'Gemini 3.5 Flash-Lite',
     a12:'Gemini 3.8 Flash', a13:'Gemini 3.8 Flash', a14:'Gemini 3.5 Flash-Lite', a15:'Gemini 3.8 Flash'};
+  // Version 3: agents spread over the five approved models. Gemini 2.5 Pro and Sevida-Med-7B stay unapproved to show the flag (FR-502).
+  var MDL_AGENT_V3 = {a1:'Sonnet 4.6', a2:'Haiku 4.5', a3:'Gemini 2.5 Pro', a4:'Sonnet 4.6', a5:'Sevida-Med-7B',
+    a6:'Sonnet 4.6', a7:'Haiku 4.5', a8:'Gemini 3.5 Flash', a9:'Sonnet 4.6', a10:'Gemini 3.1 Pro (Preview)', a11:'Haiku 4.5',
+    a12:'Gemini 2.5 Flash', a13:'Sonnet 4.6', a14:'Gemini 3.5 Flash', a15:'Haiku 4.5'};
   var _agModelV1 = {};
   (AGENTS||[]).forEach(function(a){ _agModelV1[a.id] = a.model; });
   window.SEVIDA_ROLE = window.SEVIDA_ROLE || 'admin';
@@ -64180,16 +64274,16 @@ function doReassignCM() {
   // approved-list entry for an agent's saved model (null = not on the approved list)
   function mdlAgentEntry(a){
     var hit = null;
-    MDL_REGISTRY_V2.forEach(function(m){ var c = mdlCat(m.mid); if(!c) return;
+    mdlV2Reg().forEach(function(m){ var c = mdlCat(m.mid); if(!c) return;
       if((a.modelId && c.id===a.modelId) || (!a.modelId && (c.name===a.model || c.name==='Claude '+a.model))) hit = m; });
     return hit;
   }
   function mdlShort(name){ return String(name||'').replace(/^Claude /,''); }
-  function mdlIdByName(name){ var id = null; MDL_REGISTRY_V2.forEach(function(m){ var c = mdlCat(m.mid); if(c && (c.name===name || c.name==='Claude '+name)) id = c.id; }); return id; }
+  function mdlIdByName(name){ var id = null; mdlV2Reg().forEach(function(m){ var c = mdlCat(m.mid); if(c && (c.name===name || c.name==='Claude '+name)) id = c.id; }); return id; }
   // FR-302: the agent record holds the model ID. Kept in step with the chosen name.
-  function mdlStampAgent(a){ if(_mdlVersion===2){ var id = mdlIdByName(a.model); if(id) a.modelId = id; else delete a.modelId; } else { delete a.modelId; } }
+  function mdlStampAgent(a){ if(_mdlVersion>=2){ var id = mdlIdByName(a.model); if(id) a.modelId = id; else delete a.modelId; } else { delete a.modelId; } }
   // demo price per 1M tokens, used only to work out run cost (FR-408); the Models page shows no price (FR-802)
-  var MDL_RUN_PRICE = {'gemini-3.8-flash':0.8, 'gemini-3.5-flash-lite':0.2, 'gemini-3.1-pro-preview':2.5};
+  var MDL_RUN_PRICE = {'gemini-3.8-flash':0.8, 'gemini-3.5-flash-lite':0.2, 'gemini-3.1-pro-preview':2.5, 'claude-sonnet-4-6':3.0, 'claude-haiku-4-5-20251001':1.0, 'gemini-2.5-flash':0.3, 'gemini-3.5-flash':0.5};
   function mdlMoney(x){ return '$'+x.toFixed(3); }
 
   // Runs and traces: each step records the model that answered. Version 1 = data as recorded; Version 2 = agent's approved model (fixed steps keep theirs).
@@ -64202,22 +64296,22 @@ function doReassignCM() {
     R.forEach(function(r){
       var snap = _runSnap[r.id]; if(!snap) return;
       r.llmCosts = JSON.parse(JSON.stringify(snap.llm)); r.cost = snap.cost;
-      var ag = byId[r.agentId] || byName[r.agent], ent = (_mdlVersion===2 && ag) ? mdlAgentEntry(ag) : null;
+      var ag = byId[r.agentId] || byName[r.agent], ent = (_mdlVersion>=2 && ag) ? mdlAgentEntry(ag) : null;
       if(ent){
         var tot = 0;
         r.llmCosts.forEach(function(lc){
-          var fx = MDL_FIXED_STEPS.filter(function(f){ return f.step===lc.agent; })[0];
+          var fx = mdlFixed().filter(function(f){ return f.step===lc.agent; })[0];
           var mid = fx ? fx.mid : ent.mid, c = mdlCat(mid), cost = lc.tokens/1e6*(MDL_RUN_PRICE[mid]||1);
           lc.model = mdlShort(c.name); lc.cost = mdlMoney(cost); tot += cost;
         });
         r.cost = mdlMoney(tot);
       }
-      var ans = r.llmCosts.filter(function(lc){ return !MDL_FIXED_STEPS.some(function(f){ return f.step===lc.agent; }); }).pop() || r.llmCosts[r.llmCosts.length-1];
+      var ans = r.llmCosts.filter(function(lc){ return !mdlFixed().some(function(f){ return f.step===lc.agent; }); }).pop() || r.llmCosts[r.llmCosts.length-1];
       r.answeredBy = ans ? ans.model : '';
     });
     T.forEach(function(t){
       t.cost = _traceSnap[t.session];
-      var ag = byName[t.agent], ent = (_mdlVersion===2 && ag) ? mdlAgentEntry(ag) : null;
+      var ag = byName[t.agent], ent = (_mdlVersion>=2 && ag) ? mdlAgentEntry(ag) : null;
       if(ent){ t.model = mdlShort(mdlCat(ent.mid).name); t.cost = mdlMoney(t.tokens/1e6*(MDL_RUN_PRICE[ent.mid]||1)); }
       else t.model = ag ? ag.model : '';
     });
@@ -64226,6 +64320,7 @@ function doReassignCM() {
   // Version 1 gets its original names back.
   function mdlG(name){
     var n = String(name||'');
+    if(_mdlVersion===3){ return /opus/i.test(n) ? (/^claude /i.test(n) ? 'Claude Sonnet 4.6' : 'Sonnet 4.6') : n; }   // Version 3 keeps Claude names; Opus is not approved
     if(/haiku/i.test(n)) return 'Gemini 3.5 Flash-Lite';
     if(/opus/i.test(n)) return 'Gemini 3.1 Pro (Preview)';
     if(/sonnet|claude/i.test(n)) return 'Gemini 3.8 Flash';
@@ -64235,7 +64330,7 @@ function doReassignCM() {
   function mdlApplyGoogleOnly(){
     var SA = window.SYS_AGENTS||[], SK = window.SKILLS||[], R = window.RUNS||[], T = window.TRACES||[];
     if(!_gSnap){ _gSnap = {sa:{}, sk:{}}; SA.forEach(function(x){ _gSnap.sa[x.id] = x.model; }); SK.forEach(function(x){ _gSnap.sk[x.id] = x.model; }); }
-    var v2 = _mdlVersion===2;
+    var v2 = _mdlVersion>=2;
     SA.forEach(function(x){ if(_gSnap.sa[x.id]!==undefined) x.model = v2 ? mdlG(_gSnap.sa[x.id]) : _gSnap.sa[x.id]; });
     SK.forEach(function(x){ if(_gSnap.sk[x.id]!==undefined) x.model = v2 ? mdlG(_gSnap.sk[x.id]) : _gSnap.sk[x.id]; });
     // static token-economics tables on the Observability page
@@ -64249,7 +64344,7 @@ function doReassignCM() {
     T.forEach(function(t){ if(t.model) t.model = mdlG(t.model); });
   }
   function mdlApplyAgentModels(){
-    (AGENTS||[]).forEach(function(a){ a.model = (_mdlVersion===2 && MDL_AGENT_V2[a.id]) ? MDL_AGENT_V2[a.id] : _agModelV1[a.id]; mdlStampAgent(a); });
+    (AGENTS||[]).forEach(function(a){ var mp = (_mdlVersion===3) ? MDL_AGENT_V3 : (_mdlVersion>=2 ? MDL_AGENT_V2 : null); a.model = (mp && mp[a.id]) ? mp[a.id] : _agModelV1[a.id]; mdlStampAgent(a); });
     mdlApplyRuns();
     mdlApplyGoogleOnly();
     if(typeof rA==='function') try{ rA(); }catch(e){}
@@ -64262,22 +64357,22 @@ function doReassignCM() {
 
   // helpers the agent screens call (all return nothing special in Version 1)
   window.mdlV2 = {
-    on: function(){ return _mdlVersion===2; },
+    on: function(){ return _mdlVersion>=2; },
     canEdit: function(){ return window.SEVIDA_ROLE==='admin'; },
-    flagged: function(a){ return _mdlVersion===2 && !mdlAgentEntry(a); },
+    flagged: function(a){ return _mdlVersion>=2 && !mdlAgentEntry(a); },
     stamp: mdlStampAgent,
     listCell: function(a, escf){
-      if(_mdlVersion===2 && !mdlAgentEntry(a)) return '<span class="chip c-wa" title="Not on the approved model list">&#9888; '+escf(a.model)+'</span><div class="td-sub">Not on approved list</div>';
+      if(_mdlVersion>=2 && !mdlAgentEntry(a)) return '<span class="chip c-wa" title="Not on the approved model list">&#9888; '+escf(a.model)+'</span><div class="td-sub">Not on approved list</div>';
       return '<span class="chip c-def">'+escf(a.model)+'</span>';
     },
     ovModel: function(a, escf){
-      if(_mdlVersion!==2) return escf(a.model||'Sonnet 4.6');
+      if(_mdlVersion<2) return escf(a.model||'Sonnet 4.6');
       var ent = mdlAgentEntry(a);
       return ent ? escf(a.model)+'<div class="td-sub mdl-mono">'+escf(mdlCat(ent.mid).id)+'</div>'
                  : '<span class="chip c-wa">&#9888; '+escf(a.model)+'</span><div class="td-sub">Not on the approved model list. Open Edit and choose a model.</div>';
     },
     formNote: function(a, escf){
-      if(_mdlVersion!==2) return '';
+      if(_mdlVersion<2) return '';
       var ent = mdlAgentEntry(a), h = '';
       if(!ent) h += '<div class="mdl-flag" role="alert"><strong>&#9888; &ldquo;'+escf(a.model)+'&rdquo; is not on the approved model list.</strong> Choose an approved model, then save.</div>';
       else h += '<div class="td-sub">Model ID: <span class="mdl-mono">'+escf(mdlCat(ent.mid).id)+'</span></div>';
@@ -64286,14 +64381,14 @@ function doReassignCM() {
     },
     // returns true when the model on the form may be saved (FR-401: no unapproved model is saved)
     accept: function(selectEl){
-      if(_mdlVersion!==2 || !selectEl || selectEl.disabled) return true;
+      if(_mdlVersion<2 || !selectEl || selectEl.disabled) return true;
       var v = selectEl.value;
       if(v && mdlIdByName(v)) return true;
       if(window.toast) window.toast('Choose a model from the approved list before saving.');
       return false;
     },
     banner: function(){
-      if(_mdlVersion!==2 || !this.canEdit()) return '';
+      if(_mdlVersion<2 || !this.canEdit()) return '';
       var n = (AGENTS||[]).filter(function(a){ return !mdlAgentEntry(a); }).length;
       return n ? '<div class="notice mdl-flag" role="status" style="margin-bottom:12px;">&#9888; <span><strong>'+n+(n===1?' agent uses':' agents use')+' a model that is not on the approved list.</strong> Open each flagged agent and choose an approved model.</span></div>' : '';
     }
@@ -64303,7 +64398,7 @@ function doReassignCM() {
   mdlRenderSettingsModels();
 
   window.mdlSetVersion = function(v){
-    _mdlVersion = parseInt(v,10)===1 ? 1 : 2;
+    _mdlVersion = (parseInt(v,10)===1) ? 1 : (parseInt(v,10)===3 ? 3 : 2);
     mdlApplyAgentModels();
     _mdlUP = 'week';
     _mdlQ = ''; _mdlFEnv = ''; _mdlFProv = ''; _mdlFModel = '';
@@ -64407,7 +64502,7 @@ function doReassignCM() {
   // ── 4.2 MODEL DETAILS ──
   function mdlRenderDetails(mid){
     var m = mdlReg(mid), c = mdlCat(mid); if(!m || !c) return;
-    if(_mdlVersion===2){ mdlRenderDetailsV2(mid, m, c); return; }
+    if(_mdlVersion>=2){ mdlRenderDetailsV2(mid, m, c); return; }
     var u = mdlUse(m), skills = mdlSkills(mid), cost = mdlCost(m), isOn = m.status==='active';
     document.getElementById('dr-model-t').textContent = c.name;
     document.getElementById('dr-model-s').innerHTML = mdlStatusChip(m.status) + '&nbsp;<span class="chip c-vl">' + esc(c._provider) + '</span>';
@@ -64429,7 +64524,7 @@ function doReassignCM() {
       + row('Provider', esc(c._provider))
       + row('Model ID', '<span class="mdl-mono">'+esc(c.id)+'</span>')
       + row('Description', esc(c.desc))
-      + (_mdlVersion===2
+      + (_mdlVersion>=2
           ? row('Hosting', esc(m.host))
             + row('Region', esc(m.region)+(m.region==='global'?' <span class="td-sub">(no data-location promise)</span>':''))
             + row('Multi-step agents', m.multi ? 'Yes' : 'No')
@@ -64443,19 +64538,19 @@ function doReassignCM() {
       + row('Context window', mdlNum(c.ctx,'tokens'))
       + row('Maximum output', mdlNum(c.maxOut,'tokens'))
       + '<div class="dl">Pricing</div>'
-      + row('Input price', _mdlVersion===2 ? '&mdash;' : mdlPrice(c.pIn))
-      + row('Output price', _mdlVersion===2 ? '&mdash;' : mdlPrice(c.pOut))
-      + '<div style="display:flex;align-items:center;justify-content:space-between;"><div class="dl" style="margin-bottom:8px;">Usage</div>'+(_mdlVersion===2 ? '<span class="td-sub">'+esc(mdlRange().label)+'</span>' : periodSel)+'</div>'
+      + row('Input price', _mdlVersion>=2 ? '&mdash;' : mdlPrice(c.pIn))
+      + row('Output price', _mdlVersion>=2 ? '&mdash;' : mdlPrice(c.pOut))
+      + '<div style="display:flex;align-items:center;justify-content:space-between;"><div class="dl" style="margin-bottom:8px;">Usage</div>'+(_mdlVersion>=2 ? '<span class="td-sub">'+esc(mdlRange().label)+'</span>' : periodSel)+'</div>'
       + row('Requests', u.r.toLocaleString())
       + row('Input tokens', u.i.toLocaleString())
       + row('Output tokens', u.o.toLocaleString())
       + row('Total tokens', (u.i+u.o).toLocaleString())
-      + (_mdlVersion===2 ? '' : row('Cost', '<span class="mdl-mono">'+mdlFmtCost(cost)+'</span> <span class="chip c-wa" style="margin-left:6px;">Estimated</span>') + row('Last used', mdlFmtAgo(m.lastUsed)))
-      + (_mdlVersion===2 ? '' : '<div class="dl">Used by ('+skills.length+(skills.length===1?' Skill':' Skills')+')</div>' + skillsHtml);
+      + (_mdlVersion>=2 ? '' : row('Cost', '<span class="mdl-mono">'+mdlFmtCost(cost)+'</span> <span class="chip c-wa" style="margin-left:6px;">Estimated</span>') + row('Last used', mdlFmtAgo(m.lastUsed)))
+      + (_mdlVersion>=2 ? '' : '<div class="dl">Used by ('+skills.length+(skills.length===1?' Skill':' Skills')+')</div>' + skillsHtml);
 
     document.getElementById('dr-model-f').innerHTML =
       '<button class="btn" data-close-dr="dr-model">Close</button>'
-      + (_mdlVersion===2 ? '' : '<button class="btn" style="margin-left:auto;'+(isOn?'color:var(--er);':'')+'" data-mdl-toggle="'+esc(mid)+'">'+(isOn?'Deactivate':'Activate')+'</button>');
+      + (_mdlVersion>=2 ? '' : '<button class="btn" style="margin-left:auto;'+(isOn?'color:var(--er);':'')+'" data-mdl-toggle="'+esc(mid)+'">'+(isOn?'Deactivate':'Activate')+'</button>');
   }
   window.mdlOpenDetails = function(mid){
     if(!mdlReg(mid)) return;
@@ -64542,7 +64637,7 @@ function doReassignCM() {
       if(sel) has = true;
       h += '<option value="'+esc(val)+'"'+(sel?' selected':'')+'>'+esc(c.name)+'</option>';
     });
-    if(current && !has && _mdlVersion===2){ h = '<option value="" selected disabled>Choose a model&hellip;</option>' + h; }
+    if(current && !has && _mdlVersion>=2){ h = '<option value="" selected disabled>Choose a model&hellip;</option>' + h; }
     else if(current && !has){   // keep a saved value visible instead of silently changing it
       var cat = mdlCatByName(current) || mdlCatByName('Claude '+current);
       h += '<option value="'+esc(current)+'" selected>'+esc(cat ? cat.name+' (inactive)' : current+' (not in Models)')+'</option>';
@@ -64587,7 +64682,7 @@ function doReassignCM() {
     if(!p){ ms.innerHTML = '<option value="">Select a provider first</option>'; ms.disabled = true; }
     else {
       ms.disabled = false;
-      ms.innerHTML = '<option value="">Select model</option>' + MDL_CATALOG[p].map(function(c){
+      ms.innerHTML = '<option value="">Select model</option>' + MDL_CATALOG[p].filter(function(c){ return !c.v3; }).map(function(c){
         var added = !!mdlReg(c.id);
         return '<option value="'+esc(c.id)+'"'+(added?' disabled':'')+'>'+esc(c.name)+(added?' (already added)':'')+'</option>';
       }).join('');
@@ -64628,7 +64723,7 @@ function doReassignCM() {
   document.addEventListener('click', function(e){
     if(e.target.closest('[data-mdl-menu],#mdl-menu')) return;
     var tg = e.target.closest('[data-mdl-toggle]');
-    if(tg){ e.stopPropagation(); if(_mdlVersion===2){ toast('Deactivate is not available in this version yet'); return; } mdlToggle(tg.getAttribute('data-mdl-toggle')); return; }
+    if(tg){ e.stopPropagation(); if(_mdlVersion>=2){ toast('Deactivate is not available in this version yet'); return; } mdlToggle(tg.getAttribute('data-mdl-toggle')); return; }
     var dt = e.target.closest('[data-mdl-details]');
     if(dt){ mdlOpenDetails(dt.getAttribute('data-mdl-details')); return; }
     var row = e.target.closest('tr[data-mdl-row]');
