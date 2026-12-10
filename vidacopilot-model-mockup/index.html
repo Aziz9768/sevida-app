@@ -64456,12 +64456,12 @@ function doReassignCM() {
     document.getElementById('dr-model-t').textContent = c.name;
     document.getElementById('dr-model-s').innerHTML = '';
     document.getElementById('dr-model-b').innerHTML = '<div class="m3-card"><div class="m3-top"><h1 class="m3-h1">'+esc(c.name)+'</h1><div class="m3-st">'+mdlStatusChip(m.status)+'</div></div>'
-      + '<div class="m3-dd"><span class="chip c-vl">'+esc(c._provider)+'</span><span>'+esc(c.desc)+'</span></div>'
+      + '<div class="m3-dd"><span class="chip c-vl">'+esc(c._provider)+'</span><span>'+(c.desc ? esc(c.desc) : '&mdash;')+'</span></div>'
       + '<div class="m3-grid">'
       + f('Model name', esc(c.name)) + f('Provider', esc(c._provider))
       + f('Model ID', '<span class="mdl-mono">'+esc(c.id)+'</span>') + f('Hosting', esc(m.host))
       + f('Region', esc(m.region)+(m.region==='global' ? mdlInfoIc('No data-location promise.') : '')) + f('Multi-step agents', m.multi ? 'Yes' : 'No')
-      + f('Retires on', m.retires ? mdlFmtDate(new Date(m.retires+'T00:00:00')) : 'Not announced') + '<div></div>'
+      + f('Retires on', m.retires ? mdlFmtDate(new Date(m.retires+'T00:00:00')) : 'No retirement date announced') + '<div></div>'
       + '<div class="m3-sec">Technical information</div>'
       + f('Context window', mdlNum(c.ctx,'tokens')) + f('Maximum output', mdlNum(c.maxOut,'tokens'))
       + '</div><div class="m3-btns"><button class="b" data-close-dr="dr-model" data-close-detail="1">Back</button></div></div>';
@@ -64719,7 +64719,7 @@ function doReassignCM() {
     ['name','Model','The name of the model. Select it to see its full details.'],
     ['desc','Description','What the model is for, as written in the approved model list.'],
     ['host','Hosting · region','Who runs the model and where. Global means there is no promise about where data is kept, so compliance checks this before patient data is sent.'],
-    ['retires','Retires on','The date the provider switches the model off. Move agents to another model before then.'],
+    ['retires','Retires on','The date the provider switches the model off. If none is shown, the provider has not announced one. Move agents to another model before the date.'],
     ['used','Used by','How many application agents use this model right now.']];
   function mdl3Css(){
     if(document.getElementById('mdl3-css')) return;
@@ -64759,9 +64759,9 @@ function doReassignCM() {
       h += '<tr data-mdl-row="'+esc(m.mid)+'">'
         + '<td>'+esc(c._provider)+'</td>'
         + '<td><a href="#" class="ag2-a mdl-link" data-mid="'+esc(m.mid)+'">'+esc(c.name)+'</a></td>'
-        + '<td class="d">'+esc(c.desc)+'</td>'
+        + '<td class="d">'+(c.desc ? esc(c.desc) : '<span class="ag2-na" title="No description added">&mdash;</span>')+'</td>'
         + '<td>'+esc(m.host)+' &middot; '+esc(m.region)+(m.region==='global' ? mdlInfoIc('No data-location promise.') : '')+'</td>'
-        + '<td>'+(m.retires ? mdlFmtDate(new Date(m.retires+'T00:00:00')) : '<span class="ag2-na">Not announced</span>')+'</td>'
+        + '<td>'+(m.retires ? mdlFmtDate(new Date(m.retires+'T00:00:00')) : '<span class="ag2-na">No retirement date announced</span>')+'</td>'
         + '<td>'+(agents ? '<span class="mdl-ub" tabindex="0" role="button" aria-label="'+agents+(agents===1?' agent':' agents')+' use '+esc(c.name)+'. Show the list." data-mid="'+esc(m.mid)+'">'+agents+(agents===1?' agent':' agents')+'</span>' : '0 agents')+'</td></tr>';
     });
     h += '</tbody></table></div>'
