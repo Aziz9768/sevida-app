@@ -55633,21 +55633,22 @@ function doReassignCM() {
       + '<div class="ag2-card"><h1 class="ag2-h1">New Application Agent</h1>'+ag2P('One name, New Application Agent, on the button and the page. The current app uses different names.','dn lf')+'<div class="ag2-grid">'
       + ag2F('Agent name','<input type="text" id="ag2n-name" placeholder="e.g. Medication Adherence Checker" aria-required="true">',{req:1,'for':'ag2n-name'})
       + ag2F('Intent description','<textarea id="ag2n-desc" rows="1" placeholder="What does this agent do in plain words?" aria-required="true"></textarea>',{req:1,'for':'ag2n-desc'})
-      + ag2F('Model',modelSel,{req:1,'for':'ag2n-model',tag:'Model is required and must be on the approved list. Not in the current app.'})
-      + ag2F('Trigger','<select id="ag2n-trigger">'+ag2Opts(AG2_TRIGGERS,'Manual invoke')+'</select>',{'for':'ag2n-trigger',tag:'Trigger can be changed after the agent is created. In the current app it is locked.'})
-      + ag2F('Memory scope','<select id="ag2n-memory" disabled>'+ag2Opts(AG2_MEMORY,'Ephemeral')+'</select>',{note:AG2_LOCK,'for':'ag2n-memory'}) + '<div></div>'
+      + ag2F('Skills',ag2Pick('skn'),{full:1,tag:'Pick several skills and drag them into the order you want. The current app allows one skill.',note:'None selected: SkillFinder picks a skill when the agent runs. Drag a skill, or use the arrows, to set the order.'})
+      + ag2F('Model',modelSel,{req:1,'for':'ag2n-model',tag:'Model is required and must be on the approved list. Not in the current app.'}) + '<div></div>'
+      + '<div class="ag2-sec">Run settings</div>'
+      + ag2F('Trigger','<select id="ag2n-trigger" disabled>'+ag2Opts(AG2_TRIGGERS,'Manual invoke')+'</select>',{note:AG2_LOCK,'for':'ag2n-trigger'})
+      + ag2F('Memory scope','<select id="ag2n-memory" disabled>'+ag2Opts(AG2_MEMORY,'Ephemeral')+'</select>',{note:AG2_LOCK,'for':'ag2n-memory'})
+      + ag2F('Output format','<select id="ag2n-out">'+ag2Opts(AG2_OUT,'plain-text')+'</select>',{'for':'ag2n-out'})
+      + ag2F('Fallback behavior','<select id="ag2n-fb">'+ag2Opts(AG2_FB,'show-partial')+'</select>',{'for':'ag2n-fb'})
       + ag2F('Temperature','<input type="number" id="ag2n-temp" value="0.2" min="0" max="1" step="0.1">',{'for':'ag2n-temp'})
       + ag2F('Max tokens','<input type="number" id="ag2n-max" value="1000" min="256" max="8192" step="256">',{'for':'ag2n-max'})
       + ag2F('Timeout (seconds)','<input type="number" id="ag2n-timeout" value="30" min="5" max="300" step="5">',{'for':'ag2n-timeout'})
       + ag2F('Rate limit (runs/user/day)','<input type="number" id="ag2n-rate" value="50" disabled>',{note:AG2_LOCK,'for':'ag2n-rate'})
-      + ag2F('Output format','<select id="ag2n-out">'+ag2Opts(AG2_OUT,'plain-text')+'</select>',{'for':'ag2n-out'})
-      + ag2F('Fallback behavior','<select id="ag2n-fb">'+ag2Opts(AG2_FB,'show-partial')+'</select>',{'for':'ag2n-fb'})
+      + '<div class="ag2-sec">Ownership</div>'
       + ag2F('Owner','<input type="text" id="ag2n-owner" placeholder="e.g. Clinical Ops">',{'for':'ag2n-owner'})
       + ag2F('Tags (comma-separated)','<input type="text" id="ag2n-tags" placeholder="e.g. clinical, fhir">',{'for':'ag2n-tags'})
       + '<div class="ag2-sec">Instructions</div>'
       + ag2F('Instructions','<textarea id="ag2n-instr" rows="5" placeholder="e.g. You are a care-management assistant. Keep answers short. Never give a diagnosis."></textarea>',{full:1,'for':'ag2n-instr',tag:'General rules for this agent, such as its role, tone and what it must never do. Not in the current app.',note:'Optional. General rules for this agent, such as its role, tone and what it must never do.'})
-      + '<div class="ag2-sec">Bound skills</div>'
-      + ag2F('Skills',ag2Pick('skn'),{full:1,tag:'Pick several skills and drag them into the order you want. The current app allows one skill.',note:'None selected: SkillFinder picks a skill when the agent runs. Drag a skill, or use the arrows, to set the order.'})
       + '<div class="ag2-sec">Tools</div>'
       + ag2F('Tools',ag2Pick('tln'),{full:1,tag:'Choose which tools this agent may call. In the current app the Tools tab cannot be changed.',note:'Optional.'})
       + ag2F('Guardrails',gc,{full:1})
@@ -55664,21 +55665,22 @@ function doReassignCM() {
     var modelCtl = ed ? '<select id="ag2e-model" aria-required="true">'+(window.mdlAgentOptions ? window.mdlAgentOptions(a.model) : '')+'</select>'+(window.mdlV2 ? window.mdlV2.formNote(a, esc).replace('<div class="td-sub">Only an admin can change an agent&rsquo;s model.</div>', ag2I('Only an admin can change an agent\u2019s model.')) : '')
                       : ro(window.mdlV2 ? window.mdlV2.ovModel(a, esc).replace('<div class="td-sub">Not on the approved model list. Open Edit and choose a model.</div>', ag2I('Not on the approved model list. Open Edit and choose a model.')) : esc(a.model||''));
     var ov = '<div class="ag2-grid" style="margin-top:0;">'
-      + ag2F('Model', modelCtl, {req:1,'for':'ag2e-model',tag:'Required, and must be on the approved list. Also shows the model ID. Not in the current app.'})
-      + ag2F('Trigger', ed ? '<select id="ag2e-trigger">'+ag2Opts(AG2_TRIGGERS, a.trigger)+'</select>' : ro(ag2Val(a,'trigger')), {tag:'Trigger can be changed after the agent is created. In the current app it is locked.'})
-      + ag2F('Memory scope', ed ? '<select disabled>'+ag2Opts(AG2_MEMORY, a.memory)+'</select>' : ro(ag2Val(a,'memory')), {note:AG2_LOCK}) + '<div></div>'
+      + ag2F('Skills', ed ? ag2Pick('ske') : ro(ag2SkillRo(a)), {full:1,tag:'Pick several skills and drag them into the order you want. The current app allows one skill.'})
+      + ag2F('Model', modelCtl, {req:1,'for':'ag2e-model',tag:'Required, and must be on the approved list. Also shows the model ID. Not in the current app.'}) + '<div></div>'
+      + '<div class="ag2-sec">Run settings</div>'
+      + ag2F('Trigger', ed ? '<select id="ag2e-trigger" disabled>'+ag2Opts(AG2_TRIGGERS, a.trigger)+'</select>' : ro(ag2Val(a,'trigger')), {note:AG2_LOCK})
+      + ag2F('Memory scope', ed ? '<select disabled>'+ag2Opts(AG2_MEMORY, a.memory)+'</select>' : ro(ag2Val(a,'memory')), {note:AG2_LOCK})
       + ag2F('Output format', ed ? '<select id="ag2e-out">'+ag2Opts(AG2_OUT, a.outputFormat)+'</select>' : ro(ag2Val(a,'outputFormat')))
       + ag2F('Fallback behavior', ed ? '<select id="ag2e-fb">'+ag2Opts(AG2_FB, a.fallback)+'</select>' : ro(ag2Val(a,'fallback')))
       + ag2F('Temperature', ed ? '<input type="number" id="ag2e-temp" value="'+esc(a.temperature!==undefined?a.temperature:0.2)+'" min="0" max="1" step="0.1">' : ro(esc(a.temperature!==undefined?a.temperature:0.2)))
       + ag2F('Max tokens', ed ? '<input type="number" id="ag2e-max" value="'+esc(a.maxTokens||1000)+'" min="256" max="8192" step="256">' : ro(esc(a.maxTokens||1000)))
       + ag2F('Timeout (seconds)', ed ? '<input type="number" id="ag2e-timeout" value="'+esc(a.timeout||30)+'" min="5" max="300" step="5">' : ro(esc(a.timeout||30)))
       + ag2F('Rate limit (runs/user/day)', ed ? '<input type="number" value="'+esc(a.rateLimitPerUser||50)+'" disabled>' : ro(esc(a.rateLimitPerUser||50)), {note:AG2_LOCK})
+      + '<div class="ag2-sec">Ownership</div>'
       + ag2F('Owner', ed ? '<input type="text" id="ag2e-owner" value="'+esc(a.owner||'')+'" placeholder="e.g. Clinical Ops">' : ro(ag2Val(a,'owner')), {tag:'Shows Not set when empty. The current app shows an empty field.'})
       + ag2F('Tags (comma-separated)', ed ? '<input type="text" id="ag2e-tags" value="'+esc((a.tags||[]).join(', '))+'">' : ro((a.tags&&a.tags.length) ? esc(a.tags.join(', ')) : '<span class="ag2-na">Not set</span>'))
       + '<div class="ag2-sec">Instructions</div>'
       + ag2F('Instructions', ed ? '<textarea id="ag2e-instr" rows="5" placeholder="e.g. You are a care-management assistant. Keep answers short. Never give a diagnosis.">'+esc(a.systemPrompt||'')+'</textarea>' : ro(a.systemPrompt ? '<div style="white-space:pre-wrap;">'+esc(a.systemPrompt)+'</div>' : '<span class="ag2-na">Not set</span>'), {full:1,tag:'General rules for this agent, such as its role, tone and what it must never do. Not in the current app.'})
-      + '<div class="ag2-sec">Bound skills</div>'
-      + ag2F('Skills', ed ? ag2Pick('ske') : ro(ag2SkillRo(a)), {full:1,tag:'Pick several skills and drag them into the order you want. The current app allows one skill.'})
       + '</div>';
     var toolsRo = (a.tools&&a.tools.length) ? a.tools.map(function(t){ return chip(t,'c-pri'); }).join(' ') : '<span class="ag2-na">No tools bound &mdash; auto-routed by SkillFinder.</span>';
     var tools = ed ? '<div class="ag2-note" style="margin:0 0 10px;">Choose which tools this agent may call.</div>'+ag2Pick('tle') : toolsRo;
