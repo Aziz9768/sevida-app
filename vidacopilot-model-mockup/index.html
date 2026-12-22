@@ -33913,7 +33913,7 @@ function mbEmptyFilters() {
             <button type="button" class="ag-link" id="mbClearFilters" hidden onclick="mbClearAll()">Clear Filters</button>
         </div>
         <div class="table-wrapper">
-            <table class="member-table" id="memberTable" data-hide="opengapnames closed identified closeddate action lastvisit nextappt outreach lastoutreach facility medicareid">
+            <table class="member-table" id="memberTable" data-hide="opengapnames closed excludednames identified closeddate action lastvisit nextappt outreach lastoutreach facility medicareid">
                 <thead>
                     <tr>
                         <th>Name</th>
@@ -33940,6 +33940,7 @@ function mbEmptyFilters() {
                         <th>Care Mgmt. End</th>
                         <th class="opt-col opt-opengapnames">Open Gap Names</th>
                         <th class="opt-col opt-closed">Closed Gap Names</th>
+                        <th class="opt-col opt-excludednames">Excluded Gap Names</th>
                         <th class="opt-col opt-identified">Gap Identified Date</th>
                         <th class="opt-col opt-closeddate">Gap Closed Date</th>
                         <th class="opt-col opt-action">Recommended Action</th>
@@ -34065,7 +34066,7 @@ function renderMemberList(membersData) {
             <td>
                 <a href="#" onclick="event.preventDefault();navigateToDetails('${member.id}')" style="color:#353182;font-weight:500;text-decoration:none;">${member.name}</a>
             </td>
-            <td class="col-opengaps"><span class="gap-num ${gs.hidden ? 'zero' : (gs.open ? '' : 'zero')}" ${(!gs.hidden && gs.open) ? 'data-gap-tip="' + member.id + '" tabindex="0"' : ''}>${gs.hidden ? '—' : gs.open}</span></td>
+            <td class="col-opengaps"><span class="gap-num ${gs.hidden ? 'zero' : (gs.open ? '' : 'zero')}" ${(gs.open || gs.excluded) ? 'data-gap-tip="' + member.id + '" tabindex="0"' : ''}>${gs.hidden ? '—' : gs.open}</span></td>
             <td>${member.medicaidId}</td>
             <td>${member.mrn}</td>
             <td>${member.riskCategory}</td>
@@ -34087,7 +34088,8 @@ function renderMemberList(membersData) {
             <td>${member.careMgmtStart}</td>
             <td>${member.careMgmtEnd}</td>
             <td class="opt-col opt-opengapnames">${gs.hidden ? '—' : dash(gs.openNames)}</td>
-            <td class="opt-col opt-closed">${gs.closed}</td>
+            <td class="opt-col opt-closed">${dash(gs.closedNames)}</td>
+            <td class="opt-col opt-excludednames">${dash(gs.excludedNames)}</td>
             <td class="opt-col opt-identified">${dash(gs.firstIdentified)}</td>
             <td class="opt-col opt-closeddate">${dash(gs.lastClosed)}</td>
             <td class="opt-col opt-action">${dash(gs.action)}</td>
@@ -54783,6 +54785,7 @@ function rptExportCSV() {
 .identity-bar .more-ids-btn,.identity-bar .notes-btn{flex:0 0 auto;white-space:nowrap;}
 .member-table[data-hide~="opengapnames"] .opt-opengapnames,
 .member-table[data-hide~="closed"] .opt-closed,
+.member-table[data-hide~="excludednames"] .opt-excludednames,
 .member-table[data-hide~="identified"] .opt-identified,
 .member-table[data-hide~="closeddate"] .opt-closeddate,
 .member-table[data-hide~="action"] .opt-action,
@@ -54860,12 +54863,14 @@ function rptExportCSV() {
       window.MB_GAP_PRESETS = {none:[0,0], one:[1,1], few:[2,''], any:[1,'']};
       var esc = function(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
       var fmt = function(d){ return d ? String(d).slice(0,10) : '—'; };
-      var openGaps = function(id){ return (window.CareGapsData ? window.CareGapsData.forMember(id) : []).filter(function(g){ return g.status === 'Open'; }); };
+      var fmtUS = function(d){ return d ? String(d).slice(5,7) + '/' + String(d).slice(8,10) + '/' + String(d).slice(0,4) : '—'; };
+      var gapsOf = function(id, yr){ var m = (window.membersDB || []).find(function(x){ return x.id === id; }) || {}; var by = (m.careGapsByYear || {})[yr]; return by || (window.CareGapsData ? window.CareGapsData.forMember(id) : []); };
+      var openGaps = function(id, yr){ return gapsOf(id, yr).filter(function(g){ return g.status === 'Open'; }); };
 
       // ---- hover table on the "# Open Gaps" number ----
       var tip = null;
       var st = document.createElement('style');
-      st.textContent = '#cgTip{width:max-content;max-width:96vw;} #cgTip table{width:auto;table-layout:auto;margin:0;} #cgTip th,#cgTip td{background:transparent;cursor:default;} #cgTip a.cg-tip-lnk{color:#353182;font-weight:500;text-decoration:underline;cursor:pointer;} #cgTip a.cg-tip-lnk:hover,#cgTip a.cg-tip-lnk:focus-visible{color:#1e1b6b;background:#eef0fb;outline:2px solid #3E5FCA;outline-offset:2px;border-radius:2px;} #cgTip th::after,#cgTip th::before{content:none !important;display:none !important;}';
+      st.textContent = '#cgTip{width:max-content;max-width:96vw;} #cgTip table{width:auto !important;min-width:0 !important;table-layout:auto;margin:0;} #cgTip th,#cgTip td{background:transparent;cursor:default;} #cgTip a.cg-tip-lnk{color:#353182;font-weight:500;text-decoration:underline;cursor:pointer;} #cgTip a.cg-tip-lnk:hover,#cgTip a.cg-tip-lnk:focus-visible{color:#1e1b6b;background:#eef0fb;outline:2px solid #3E5FCA;outline-offset:2px;border-radius:2px;} #cgTip th::after,#cgTip th::before{content:none !important;display:none !important;}';
       document.head.appendChild(st);
       var tipTimer = null;
       function hideTip(){ clearTimeout(tipTimer); tipTimer = null; if (tip) { tip.remove(); tip = null; } }
@@ -54873,19 +54878,20 @@ function rptExportCSV() {
       function keepTip(){ clearTimeout(tipTimer); tipTimer = null; }
       function showTip(el){
         hideTip();
-        var gaps = openGaps(el.getAttribute('data-gap-tip')); if (!gaps.length) return;
+        var yr = Number(el.getAttribute('data-gap-year')) || undefined, mid0 = el.getAttribute('data-gap-tip'); var gaps = openGaps(mid0, yr), exc = gapsOf(mid0, yr).filter(function(g){ return g.status === 'Excluded'; }); if (!gaps.length && !exc.length) return;
         var th = 'padding:10px 14px;text-align:left;color:#fff;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.05em;';
         var rows = gaps.map(function(g){
           return '<tr style="border-bottom:1px solid #f1f5f9;"><td style="padding:10px 14px;color:#1e293b;white-space:nowrap;"><a href="#" class="cg-tip-lnk" data-gap="' + esc(g.id) + '" data-mem="' + esc(g.memberId) + '">' + esc(g.measure + ' – ' + g.name) + '</a></td>'
-               + '<td style="padding:10px 14px;color:#443fa7;font-weight:500;white-space:nowrap;">' + esc(g.status) + '</td>'
-               + '<td style="padding:10px 14px;color:#64748b;white-space:nowrap;">' + esc(fmt(g.identified)) + '</td>'
-               + '<td style="padding:10px 14px;color:#64748b;white-space:nowrap;">' + esc(fmt(g.due)) + '</td></tr>';
-        }).join('');
+               + '<td style="padding:10px 14px;color:#443fa7;font-weight:500;white-space:nowrap;"' + (g.priorityWhy ? ' title="' + esc(g.priorityWhy.join(' · ')) + '"' : '') + '>' + esc(g.priority) + '</td>'
+               + '<td style="padding:10px 14px;color:#64748b;white-space:nowrap;">' + esc(fmtUS(g.due)) + '</td></tr>';
+        }).join('') + (exc.length ? '<tr style="background:#f8fafc;"><td colspan="3" style="padding:6px 14px;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#64748b;font-weight:600;">Excluded</td></tr>' + exc.map(function(g){
+          return '<tr style="border-bottom:1px solid #f1f5f9;"><td style="padding:8px 14px;white-space:nowrap;"><a href="#" class="cg-tip-lnk" data-gap="' + esc(g.id) + '" data-mem="' + esc(g.memberId) + '">' + esc(g.measure + ' – ' + g.name) + '</a></td><td colspan="2" style="padding:8px 14px;color:#64748b;">' + esc(g.exclusionReason || '—') + '</td></tr>';
+        }).join('') : '');
         tip = document.createElement('div');
         tip.setAttribute('role', 'tooltip'); tip.id = 'cgTip';
         tip.style.cssText = 'position:fixed;z-index:100000;background:#fff;border:1px solid #e2e8f0;border-radius:8px;box-shadow:0 8px 24px rgba(15,23,42,.18);overflow:hidden;';
         tip.innerHTML = '<table style="border-collapse:collapse;font-size:13px;"><thead><tr style="background:#272460;border-bottom:2px solid #272460;">'
-          + '<th data-no-sort style="' + th + '">Gap Name</th><th data-no-sort style="' + th + '">Status</th><th data-no-sort style="' + th + '">Identified</th><th data-no-sort style="' + th + '">Due</th></tr></thead><tbody>' + rows + '</tbody></table>';
+          + '<th data-no-sort style="' + th + '">Gap Name</th><th data-no-sort style="' + th + '">Priority</th><th data-no-sort style="' + th + '">Due</th></tr></thead><tbody>' + rows + '</tbody></table>';
         tip.addEventListener('mouseenter', keepTip);
         tip.addEventListener('mouseleave', hideTipSoon);
         tip.addEventListener('focusin', keepTip);
@@ -55007,6 +55013,10 @@ function rptExportCSV() {
     })();
     </script>
     <style id="cgx-style">
+.cgl-note{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:8px 0 0;font-size:13px;color:#64748b;} .cgl-note a{color:#3E5FCA;text-decoration:underline;}
+.cgl-nc{display:inline-block;margin-top:4px;padding:1px 8px;border-radius:999px;background:#f1f5f9;border:1px solid #e2e8f0;color:#475569;font-size:11.5px;line-height:1.5;}
+.cgx-why{font-size:12.5px;font-weight:400;color:#64748b;margin-top:4px;line-height:1.4;}
+.cgx-fine{margin:8px 0 0;font-size:13px;color:#64748b;line-height:1.45;} .cgx-fine-i{font-size:13px;color:#64748b;}
 .cgl-bar{margin:16px 0 0;}
 .cgl-tabs{display:flex;gap:4px;border-bottom:1px solid #e1e5e9;overflow-x:auto;}
 .cgl-tab{padding:10px 16px;border:1px solid #c2cce2;border-bottom:none;border-radius:4px 4px 0 0;cursor:pointer;font-family:inherit;font-size:13px;font-weight:500;color:#fff;background:#6da0d8;white-space:nowrap;display:inline-flex;align-items:center;gap:8px;transition:background .2s;}
@@ -55303,7 +55313,7 @@ body:has(#gapDetailPage) .breadcrumb-container{display:none;}
         cols: [
           { k: 'name', label: 'Gap Name', cls: 'cgx-n', val: function (g) { return gapLabel(g); }, cell: function (g) { return '<button type="button" class="cgx-l" data-cgx="open" data-m="' + esc(member.id) + '" data-gid="' + esc(g.id) + '">' + esc(gapLabel(g)) + '</button>'; } },
           { k: 'status', label: 'Gap Status', val: function (g) { return g.status; }, cell: function (g) { return esc(g.status); } },
-          { k: 'priority', label: 'Priority', val: function (g) { return PRI.indexOf(g.priority) < 0 ? 9 : PRI.indexOf(g.priority); }, cell: function (g) { return esc(g.priority); } },
+          { k: 'priority', label: 'Priority', val: function (g) { return PRI.indexOf(g.priority) < 0 ? 9 : PRI.indexOf(g.priority); }, cell: function (g) { return g.status === 'Open' ? '<span title="' + esc(whyText(g)) + '">' + esc(g.priority) + '</span>' : esc(g.priority); } },
           { k: 'identified', label: 'Gap Identified Date', val: function (g) { return g.identified; }, cell: function (g) { return fmtD(g.identified); } },
           { k: 'due', label: 'Due Date', val: function (g) { return g.due; }, cell: function (g) { return fmtD(g.due); } },
           { k: 'action', label: 'Recommended Action', cls: 'cgx-w', val: function (g) { return g.recommendedAction; }, cell: function (g) { return esc(g.recommendedAction); } },
@@ -55359,10 +55369,13 @@ body:has(#gapDetailPage) .breadcrumb-container{display:none;}
     if (!MEMBY) { MEMBY = {}; (window.membersDB || []).forEach(function (m) { MEMBY[m.id] = m; }); }
     return MEMBY[g.memberId] || {};
   }
-  function openCount(mid) { return window.CareGapsData.forMember(mid).filter(function (x) { return x.status === 'Open'; }).length; }
+  function openCount(mid, yr) { var by = (memOf({ memberId: mid }).careGapsByYear || {})[yr], list = by || window.CareGapsData.forMember(mid); return list.filter(function (x) { return x.status === 'Open'; }).length; }
+  function popNames(m, key) { return (((m.populationData || {})[key]) || []).map(function (x) { return x.name; }).filter(Boolean); }
+  function whyText(g) { return (g.priorityWhy || []).join(' · '); }
+  function cpLocked(m) { return ['Consented', 'Re-consent Required'].indexOf(m.consentStatus) < 0; }     // same rule as the Care Plans tab
   function uniq(arr) { var o = {}; arr.forEach(function (x) { if (x) o[x] = 1; }); return Object.keys(o).sort(function (a, b) { return a.toLowerCase() < b.toLowerCase() ? -1 : 1; }); }
   function listBase(s) {
-    var G = window.CareGapsData, rows = G.all().slice(), x = s.x || {};
+    var G = window.CareGapsData, x = s.x || {}, yr = Number((s.f && s.f.year) || G.MY), rows = (G.ofYear ? G.ofYear(yr) : G.all()).slice();
     if (x.q) { var q = x.q.toLowerCase(); rows = rows.filter(function (g) { var m = memOf(g); return String(m.name || '').toLowerCase().indexOf(q) > -1 || String(m.id || '').toLowerCase().indexOf(q) > -1; }); }
     return rows;
   }
@@ -55385,7 +55398,9 @@ body:has(#gapDetailPage) .breadcrumb-container{display:none;}
     return out;
   }
   function listPre(s) {
-    return '<div class="cgl-bar"><div class="cgl-tabs" role="tablist" aria-label="Measures">' + listTabsHtml(s) + '</div></div>';
+    var G = window.CareGapsData, cur0 = Number((s.f && s.f.year) || G.MY) === G.MY;
+    return '<div class="cgl-bar"><div class="cgl-tabs" role="tablist" aria-label="Measures">' + listTabsHtml(s) + '</div></div>'
+      + '<div class="cgl-note"><span>Looking for members instead of gaps? <a href="#" data-cgx="tomembers">Go to Members</a></span>' + (cur0 ? '<span>Data refreshed on ' + fmtD(G.REFRESHED) + '</span>' : '<span>Earlier measurement year: final results</span>') + '</div>';
   }
   function listTools(s) {
     var x = s.x || {};
@@ -55400,7 +55415,7 @@ body:has(#gapDetailPage) .breadcrumb-container{display:none;}
     var mems = window.membersDB || [];
     var memCol = function (fn) { return function (g) { return fn(memOf(g)) || ''; }; };
     reg.cl = {
-      title: function (n) { return 'Care Gaps List (' + n + ')'; },
+      title: function (n) { var y = S('cl').f.year; return 'Care Gaps List' + (y && Number(y) !== MY ? ', Measurement Year ' + y : '') + ' (' + n + ')'; },
       sort: { k: 'status', dir: 1 }, empty: 'No care gaps match the current filters', exportable: true, printName: 'Care Gaps List', exportName: 'care-gaps-list',
       pre: listPre, tools: listTools, chipsExtra: listChipsExtra,
       rows: function () {
@@ -55409,8 +55424,8 @@ body:has(#gapDetailPage) .breadcrumb-container{display:none;}
         return rows;
       },
       cols: [
-        { k: 'member', label: 'Member Name', cls: 'cgx-n', val: memCol(function (m) { return m.name; }), cell: function (g) { var m = memOf(g), n = openCount(g.memberId);
-            return '<button type="button" class="cgx-l" data-cgx="member" data-m="' + esc(g.memberId) + '">' + esc(m.name || g.memberId) + '</button>' + (n > 1 ? '<div><button type="button" class="cgl-tag" data-cgx="membergaps" data-m="' + esc(g.memberId) + '" aria-label="View all ' + n + ' open gaps for ' + esc(m.name || g.memberId) + '" title="View all care gaps for this member">' + n + ' open gaps</button></div>' : ''); } },
+        { k: 'member', label: 'Member Name', cls: 'cgx-n', val: memCol(function (m) { return m.name; }), cell: function (g) { var m = memOf(g), n = openCount(g.memberId, g.measurementYear);
+            return '<button type="button" class="cgx-l" data-cgx="member" data-m="' + esc(g.memberId) + '">' + esc(m.name || g.memberId) + '</button>' + (n > 1 ? '<div><button type="button" class="cgl-tag" data-cgx="membergaps" data-m="' + esc(g.memberId) + '" data-gap-tip="' + esc(g.memberId) + '" data-gap-year="' + esc(g.measurementYear) + '" aria-label="View all ' + n + ' open gaps for ' + esc(m.name || g.memberId) + '">' + n + ' open gaps</button></div>' : '') + ((m.gapSummary || {}).noContact ? '<div><span class="cgl-nc">No contact consent</span></div>' : ''); } },
         { k: 'due', label: 'Due Date', val: function (g) { return g.due; }, cell: function (g) { return fmtD(g.due); } },
         { k: 'mid', label: 'Member ID', off: true, val: function (g) { return g.memberId; }, cell: function (g) { return esc(g.memberId); } },
         { k: 'mrn', label: 'MRN', off: true, val: memCol(function (m) { return m.mrn; }), cell: function (g) { return esc(memOf(g).mrn || '—'); } },
@@ -55419,7 +55434,7 @@ body:has(#gapDetailPage) .breadcrumb-container{display:none;}
         { k: 'gender', label: 'Gender', val: memCol(function (m) { return m.gender; }), cell: function (g) { return esc(memOf(g).gender || '—'); } },
         { k: 'name', label: 'Gap Name', cls: 'cgl-gn', val: function (g) { return g.measure + ' - ' + g.name; }, cell: function (g) { return '<button type="button" class="cgx-l cgl-wrap" data-cgx="open" data-from="list" data-m="' + esc(g.memberId) + '" data-gid="' + esc(g.id) + '">' + esc(g.measure + ' - ' + g.name) + '</button>'; } },
         { k: 'status', label: 'Gap Status', val: function (g) { return ['Open', 'Closed', 'Excluded'].indexOf(g.status) + '|' + g.due; }, cell: function (g) { return stPill(g.status); } },
-        { k: 'priority', label: 'Priority', val: function (g) { return PRI.indexOf(g.priority) < 0 ? 9 : PRI.indexOf(g.priority); }, cell: function (g) { return g.status === 'Open' ? esc(g.priority) : '—'; } },
+        { k: 'priority', label: 'Priority', val: function (g) { return PRI.indexOf(g.priority) < 0 ? 9 : PRI.indexOf(g.priority); }, cell: function (g) { return g.status === 'Open' ? '<span title="' + esc(whyText(g)) + '">' + esc(g.priority) + '</span>' : '—'; } },
         { k: 'identified', label: 'Gap Identified Date', val: function (g) { return g.identified; }, cell: function (g) { return fmtD(g.identified); } },
         { k: 'action', label: 'Recommended Action', cls: 'cgx-w', val: function (g) { return g.recommendedAction; }, cell: function (g, s) {
             var t = g.recommendedAction || '', long = t.length > 110, open = s.exp[g.id];
@@ -55428,11 +55443,16 @@ body:has(#gapDetailPage) .breadcrumb-container{display:none;}
         { k: 'hedisv', label: 'HEDIS Version', off: true, val: function (g) { return g.hedisVersion; }, cell: function (g) { return esc(g.hedisVersion); } },
         { k: 'outreach', label: 'Outreach Status', off: true, val: memCol(function (m) { return (m.gapSummary || {}).outreach; }), cell: function (g) { return esc((memOf(g).gapSummary || {}).outreach || '—'); } },
         { k: 'pcm', label: 'Care Manager', val: memCol(function (m) { return m.careManager; }), cell: function (g) { return esc(memOf(g).careManager || '—'); } },
-        { k: 'addneed', label: 'Actions', nosort: true, cls: 'cgx-act', cell: function (g) { return g.status === 'Open' ? '<button type="button" class="cgx-an" data-cgx="addneed" data-m="' + esc(g.memberId) + '" data-gid="' + esc(g.id) + '">+ Add Need</button>' : ''; } }
+        { k: 'addneed', label: 'Actions', nosort: true, cls: 'cgx-act', cell: function (g) { return g.status === 'Open' && !cpLocked(memOf(g)) ? '<button type="button" class="cgx-an" data-cgx="addneed" data-m="' + esc(g.memberId) + '" data-gid="' + esc(g.id) + '">+ Add Need</button>' : ''; } }
       ],
       filters: {
         fields: [
           { k: 'pcm', label: 'Care Manager', options: uniq(mems.map(function (m) { return m.careManager; })).map(function (v) { return [v, v]; }) },
+          { k: 'risk', label: 'Risk Category', options: ['High', 'Medium', 'Low', 'Minimal'].filter(function (r) { return mems.some(function (m) { return m.riskCategory === r; }); }).map(function (v) { return [v, v]; }) },
+          { k: 'prio', label: 'Priority Population', options: uniq([].concat.apply([], mems.map(function (m) { return popNames(m, 'priority'); }))).map(function (v) { return [v, v]; }) },
+          { k: 'lob', label: 'Line of Business', options: uniq([].concat.apply([], mems.map(function (m) { return popNames(m, 'lob'); }))).map(function (v) { return [v, v]; }) },
+          { k: 'prog', label: 'Program', options: uniq([].concat.apply([], mems.map(function (m) { return popNames(m, 'programs'); }))).map(function (v) { return [v, v]; }) },
+          { k: 'year', label: 'Measurement Year', blank: G.MY + ' (current)', options: (G.EARLIER || []).map(function (y) { return [String(y), String(y)]; }) },
           { k: 'dueFrom', label: 'Due Date From', type: 'date' }, { k: 'dueTo', label: 'Due Date To', type: 'date' },
           { k: 'ethnicity', label: 'Ethnicity', options: uniq(mems.map(function (m) { return m.ethnicity; })).map(function (v) { return [v, v]; }) },
           { k: 'closedFrom', label: 'Gap Closed Date From', type: 'date' }, { k: 'closedTo', label: 'Gap Closed Date To', type: 'date' },
@@ -55463,6 +55483,10 @@ body:has(#gapDetailPage) .breadcrumb-container{display:none;}
           if (f.ethnicity && m.ethnicity !== f.ethnicity) return false;
           if (f.state && m.state !== f.state) return false;
           if (f.outreach && (m.gapSummary || {}).outreach !== f.outreach) return false;
+          if (f.risk && m.riskCategory !== f.risk) return false;
+          if (f.prio && popNames(m, 'priority').indexOf(f.prio) < 0) return false;
+          if (f.lob && popNames(m, 'lob').indexOf(f.lob) < 0) return false;
+          if (f.prog && popNames(m, 'programs').indexOf(f.prog) < 0) return false;
           return true;
         }
       }
@@ -55486,6 +55510,7 @@ body:has(#gapDetailPage) .breadcrumb-container{display:none;}
     if (a === 'ltab') { var c = el.getAttribute('data-c'); if (c) s.f.measure = [c]; else delete s.f.measure; s.draft = JSON.parse(JSON.stringify(s.f)); s.page = 0; render('cl'); }
     else if (a === 'member') { e.preventDefault(); navigateToDetails(el.getAttribute('data-m'), 'dashboard'); }
     else if (a === 'membergaps') { e.preventDefault(); window.closeGapDetail(el.getAttribute('data-m')); }
+    else if (a === 'tomembers') { e.preventDefault(); var nmb = document.getElementById('navMembers'); if (nmb) nmb.click(); }
   });
   document.addEventListener('change', function (e) {
     var el = e.target.closest && e.target.closest('[data-cgx="one"]'); if (!el) return;
@@ -55569,8 +55594,8 @@ body:has(#gapDetailPage) .breadcrumb-container{display:none;}
   }
   function linkedNeedsCard(m, g) {
     var needs = window._cgNeedsFor(m, g.id);
-    var head = '<div class="cgx-hd"><h2>Linked Needs (' + needs.length + ')</h2>' + (g.status === 'Open' ? '<button type="button" class="cgx-an" data-cgx="addneed" data-m="' + esc(m.id) + '" data-gid="' + esc(g.id) + '">+ Add Need</button>' : '') + '</div>';
-    if (!needs.length) return '<div class="cgx-card">' + head + '<div style="color:#64748b;margin-top:10px;">No Needs are linked to this gap yet.</div></div>';
+    var head = '<div class="cgx-hd"><h2>Linked Needs (' + needs.length + ')</h2>' + (g.status === 'Open' && !cpLocked(m) ? '<button type="button" class="cgx-an" data-cgx="addneed" data-m="' + esc(m.id) + '" data-gid="' + esc(g.id) + '">+ Add Need</button>' : '') + '</div>';
+    if (!needs.length) return '<div class="cgx-card">' + head + '<div style="color:#64748b;margin-top:10px;">No Needs are linked to this gap yet.' + (cpLocked(m) ? ' Needs can be added after the member gives consent.' : '') + '</div></div>';
     return '<div class="cgx-card">' + head + '<table class="cgx-t" style="width:100%;border-collapse:collapse;margin-top:12px;font-size:14px;"><thead><tr>' + ['Need', 'Need Category', 'Need Status', 'Start Date'].map(function (h) { return '<th data-no-sort scope="col" style="background:#272460;color:#fff;text-align:left;padding:12px 14px;font-weight:600;">' + h + '</th>'; }).join('') + '</tr></thead><tbody>'
       + needs.map(function (n) { return '<tr><td style="padding:12px 14px;border-bottom:1px solid #e9ecef;"><button type="button" data-cgx="gotoneeds" data-m="' + esc(m.id) + '" style="all:unset;cursor:pointer;color:#3E5FCA;text-decoration:underline;">' + esc(n.text) + '</button></td><td style="padding:12px 14px;border-bottom:1px solid #e9ecef;">' + esc(n.category) + '</td><td style="padding:12px 14px;border-bottom:1px solid #e9ecef;">' + esc(n.status) + '</td><td style="padding:12px 14px;border-bottom:1px solid #e9ecef;">' + esc(n.startDate) + '</td></tr>'; }).join('')
       + '</tbody></table></div>';
@@ -55627,6 +55652,12 @@ body:has(#gapDetailPage) .breadcrumb-container{display:none;}
     var nn = window._cgNeedsFor(m, g.id).length;
     var tabs = [['overview', 'Overview'], ['evidence', 'Evidence'], ['needs', 'Linked Needs (' + nn + ')'], ['history', 'History'], ['comments', 'Comments (' + window._cgCommentsFor(g.id).length + ')']];
     var tabLabel = { overview: 'Overview', evidence: 'Evidence', needs: 'Linked Needs', history: 'History', comments: 'Comments' }[cur.tab];
+    var CGm = window.CareGapsData, subExtra = (g.measurementYear === CGm.MY ? ' <span class="cgx-fine-i">&middot; Data refreshed on ' + fmtD(CGm.REFRESHED) + '</span>' : '') + ((m.gapSummary || {}).noContact ? ' <span class="cgl-nc">No contact consent</span>' : '');
+    var evNotes = '';
+    if (g.status === 'Open' && g.measurementYear === CGm.MY) {
+      if (g.encounter) evNotes += '<p class="cgx-fine">A visit is on record (' + fmtD(g.encounter.date) + ', source: ' + esc(g.encounter.source) + '), but the claim has not arrived. This gap may close after the next refresh.</p>';
+      evNotes += '<p class="cgx-fine">Claims can arrive up to 90 days after a visit. This gap may close by itself after the next refresh.</p>';
+    }
     var ev1 = esc(g.whyOpen);
     var body;
     if (cur.tab === 'evidence') body = host('ev');
@@ -55636,7 +55667,7 @@ body:has(#gapDetailPage) .breadcrumb-container{display:none;}
     else {
       body = '<div class="cgx ag-page"><h2 class="cgx-title" style="color:#2d2a6e;margin-bottom:10px;"><span>Gap Summary</span></h2><div id="cgx-ov">' + build('ov') + '</div></div>'
         + (g.status === 'Open' ? '<div class="cgx-card"><h2>Other Open Gaps</h2>' + (others.length ? '<div class="cgx-chips">' + others.map(function (o) { return '<button type="button" data-cgx="open" data-m="' + esc(m.id) + '" data-gid="' + esc(o.id) + '">' + esc(o.measure + ' - ' + o.name) + '</button>'; }).join('') + '</div>' : '<div style="color:#64748b;">No other open gaps for this member.</div>') + '</div>' : '')
-        + '<div class="cgx-card"><h2>Gap Evidence</h2><p style="margin:0 0 10px;font-size:15px;line-height:1.5;">' + ev1 + '</p><a href="#" class="cgx-l" style="color:#3E5FCA;text-decoration:underline;" data-cgx="tab" data-t="evidence">View evidence</a></div>'
+        + '<div class="cgx-card"><h2>Gap Evidence</h2><p style="margin:0 0 10px;font-size:15px;line-height:1.5;">' + ev1 + '</p><a href="#" class="cgx-l" style="color:#3E5FCA;text-decoration:underline;" data-cgx="tab" data-t="evidence">View evidence</a>' + evNotes + '</div>'
         + '<div class="cgx-card"><h2>Recommended Action</h2><p style="margin:0;font-size:15px;line-height:1.5;">' + esc(g.recommendedAction) + '</p>' + exclusionNote(m, g) + '</div>'
         + (g.status === 'Open' && g.howToClose ? '<div class="cgx-card" id="cgx-close-rule"><h2>How this gap closes</h2><p style="margin:0;font-size:15px;line-height:1.5;">' + esc(g.howToClose) + '</p></div>' : '')
         + aiCardHTML(g);
@@ -55644,10 +55675,10 @@ body:has(#gapDetailPage) .breadcrumb-container{display:none;}
     var linkE = (g.whyOpen || '').length > 120 ? esc(g.whyOpen.slice(0, 116).trim()) + '…' : esc(g.whyOpen);
     pc.innerHTML = '<div style="padding:20px;max-width:1400px;" id="gapDetailPage">'
       + '<nav class="cgx-bc" aria-label="Breadcrumb"><span>Home</span>&gt;' + (cur.from === 'list' ? '<a href="#" data-cgx="crumb" data-w="list">Care Gaps</a>&gt;<a href="#" data-cgx="crumb" data-w="member">' + esc(m.name) + '</a>' : '<a href="#" data-cgx="crumb" data-w="members">Members</a>&gt;<a href="#" data-cgx="crumb" data-w="member">' + esc(m.name) + '</a>&gt;<a href="#" data-cgx="crumb" data-w="gaps">Care Gaps</a>') + '&gt;<strong aria-current="page" style="color:#3E5FCA;">' + esc(g.measure) + '</strong></nav>'
-      + '<div class="cgx-hd"><div><h1 class="cgx-h1">' + esc(g.measure + ' - ' + g.name) + ': ' + esc(m.name) + '<small>(' + esc(g.status) + ')</small></h1><div class="cgx-sub">Care Gap Details</div></div>'
-      + '<div style="display:flex;gap:10px;align-items:flex-start;"><button type="button" class="cgx-an" data-cgx="printgap" data-m="' + esc(m.id) + '" data-gid="' + esc(g.id) + '" aria-label="Print this care gap" title="Print"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="vertical-align:-2px"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/></svg> Print</button>' + (g.status === 'Open' ? '<button type="button" class="cgx-ap2" data-cgx="addneed" data-m="' + esc(m.id) + '" data-gid="' + esc(g.id) + '">+ Add Need</button>' : '') + '</div></div>'
+      + '<div class="cgx-hd"><div><h1 class="cgx-h1">' + esc(g.measure + ' - ' + g.name) + ': ' + esc(m.name) + '<small>(' + esc(g.status) + ')</small></h1><div class="cgx-sub">Care Gap Details' + subExtra + '</div></div>'
+      + '<div style="display:flex;gap:10px;align-items:flex-start;"><button type="button" class="cgx-an" data-cgx="printgap" data-m="' + esc(m.id) + '" data-gid="' + esc(g.id) + '" aria-label="Print this care gap" title="Print"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="vertical-align:-2px"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/></svg> Print</button>' + (g.status === 'Open' && !cpLocked(m) ? '<button type="button" class="cgx-ap2" data-cgx="addneed" data-m="' + esc(m.id) + '" data-gid="' + esc(g.id) + '">+ Add Need</button>' : '') + '</div></div>'
       + '<div class="cgx-card"><h2 style="font-size:20px;color:#1a1933;">Care Gap Summary</h2><div class="cgx-sum">'
-      + '<div><div class="k">Gap Name</div><div class="v">' + esc(g.measure + ' - ' + g.name) + '</div></div><div><div class="k">Gap Identified Date</div><div class="v">' + fmtD(g.identified) + '</div></div><div><div class="k">Priority</div><div class="v">' + esc(g.priority) + '</div></div>'
+      + '<div><div class="k">Gap Name</div><div class="v">' + esc(g.measure + ' - ' + g.name) + '</div></div><div><div class="k">Gap Identified Date</div><div class="v">' + fmtD(g.identified) + '</div></div><div><div class="k">Priority</div><div class="v">' + esc(g.priority) + '</div>' + (g.status === 'Open' && g.priorityWhy && g.priorityWhy.length ? '<div class="cgx-why">Why: ' + esc(whyText(g)) + '</div>' : '') + '</div>'
       + '<div><div class="k">Due Date</div><div class="v">' + fmtD(g.due) + '</div></div><div><div class="k">Recommended Action</div><div class="v">' + esc(g.recommendedAction) + '</div></div><div><div class="k">Gap Evidence</div><div class="v">' + linkE + ' <a href="#" class="cgx-l" style="color:#3E5FCA;text-decoration:underline;" data-cgx="tab" data-t="evidence">View evidence</a></div></div>'
       + '</div></div>'
       + '<div class="cgx-tabs" role="tablist">' + tabs.map(function (t) { return '<button type="button" role="tab" aria-selected="' + (cur.tab === t[0]) + '" class="' + (cur.tab === t[0] ? 'on' : '') + '" data-cgx="tab" data-t="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>'
@@ -55751,7 +55782,14 @@ body:has(#gapDetailPage) .breadcrumb-container{display:none;}
     var g = window.CareGapsData.byId(gapId); if (!g) return '';
     return '<div style="background:#eef1fb;border:1px solid #c8cdea;border-radius:8px;padding:12px 16px;margin-bottom:16px;font-size:14px;color:#1a1933;">Adding a Need for care gap <strong>' + esc(g.measure + ' - ' + g.name) + ' (' + g.measurementYear + ')</strong>. The Need you add will be linked to this gap. Suggested Needs are matched from the gap type and this member\'s barriers and medicines on record.</div>';
   };
-  window.closeGapDetail = function (memberId) { navigateToDetails(memberId, 'careplans'); whenReady(memberId, function () { CarePlanController.switchTab('gaps'); }); };
+  window.closeGapDetail = function (memberId) {
+    var mm = (window.membersDB || []).filter(function (x) { return x.id === memberId; })[0];
+    if (mm && cpLocked(mm)) {      // the Care Plans tab is locked without consent, so open the member's gap instead
+      var gl = window.CareGapsData.forMember(memberId), g0 = gl.filter(function (x) { return x.status === 'Open'; })[0] || gl[0];
+      if (g0) { window.openGapDetail(memberId, g0.id, 'overview', 'list'); return; }
+    }
+    navigateToDetails(memberId, 'careplans'); whenReady(memberId, function () { CarePlanController.switchTab('gaps'); });
+  };
   window.openGapDetail = function (memberId, gapId, tab, from) {
     var m = (window.membersDB || []).filter(function (x) { return x.id === memberId; })[0];
     if (!m || !window.CareGapsData.byId(gapId)) return;
@@ -56230,10 +56268,48 @@ body.leap-view .mbq-v.has{color:#3E5FCA}
     var r = list.filter(function (s) { return s.label === label; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
     return r[0] || null;
   }
-  function priorityFor(open, due) {
+  function priorityFor(open, due) {      // first guess from the due date only; applyPriority() replaces it once the member's other facts are known
     if (!open) return '—';
     var left = Math.round((due - TODAY) / DAY);
     return left <= 30 ? 'High' : (left <= 60 ? 'Medium' : 'Low');
+  }
+  // ---------- Priority rule (SAMPLE). Each criterion adds points; the total decides High, Medium or Low. ----------
+  // To change the rule, change the numbers in this one block. No other code needs to change.
+  // The real criteria and weights are to be confirmed with the product team. The rule works for a member with no gaps too: only the gap-based criteria are skipped.
+  var PRIORITY_RULE = {
+    cutoffs: { high: 7, medium: 5 },                                                // total points: High at 7 or more, Medium at 5 or more, otherwise Low
+    timeLeft: [{ within: 30, pts: 3 }, { within: 90, pts: 2 }, { within: 180, pts: 1 }],   // days left to the due date (overdue counts as within 30)
+    riskTier: { 4: 3, 3: 2, 2: 1, 1: 0 },                                           // health risk tier of the member
+    recentAdt: [{ within: 30, pts: 3 }, { within: 90, pts: 1 }],                    // days since the last ER visit or hospital stay
+    openGaps: [{ atLeast: 3, pts: 2 }, { atLeast: 2, pts: 1 }],                     // one visit can close several gaps
+    outreachAttempted: 1,                                                           // outreach was tried and the member was not reached
+    bookedVisit: -2                                                                 // a medical visit is already booked before the due date
+  };
+  function mdy(d) { return String(d).slice(5, 7) + '/' + String(d).slice(8, 10) + '/' + String(d).slice(0, 4); }
+  function newestAdt(m) {
+    var best = null, tod = iso(TODAY);
+    ((m.healthHistory || {}).adts || []).forEach(function (a) { var d = String(a.date || '').slice(0, 10); if (d && d <= tod && (!best || d > best.date)) best = { date: d, type: a.type }; });
+    return best;
+  }
+  var PCTX = {};
+  function applyPriority(m, gaps, ctx) {
+    var R = PRIORITY_RULE, open = gaps.filter(function (g) { return g.status === 'Open'; }), n = open.length;
+    var tier = Number(m.riskTier) || 0, adt = newestAdt(m);
+    var ago = adt ? Math.round((TODAY - new Date(adt.date + 'T00:00:00')) / DAY) : null;
+    open.forEach(function (g) {
+      var parts = [], left = Math.round((new Date(g.due + 'T00:00:00') - TODAY) / DAY);
+      var tl = R.timeLeft.filter(function (r) { return left <= r.within; })[0];
+      if (tl) parts.push({ pts: tl.pts, text: left < 0 ? 'overdue by ' + (-left) + ' days' : 'due in ' + left + ' days' });
+      if (R.riskTier[tier]) parts.push({ pts: R.riskTier[tier], text: (m.riskCategory || 'Higher') + ' health risk, Tier ' + tier });
+      if (adt) { var ap = ago <= R.recentAdt[0].within ? R.recentAdt[0].pts : (ago <= R.recentAdt[1].within ? R.recentAdt[1].pts : 0); if (ap) parts.push({ pts: ap, text: (adt.type === 'Emergency' ? 'ER visit' : 'hospital stay') + ' on ' + mdy(adt.date) }); }
+      var og = R.openGaps.filter(function (r) { return n >= r.atLeast; })[0]; if (og) parts.push({ pts: og.pts, text: n + ' open gaps for this member' });
+      if (ctx.outreach === 'Attempted') parts.push({ pts: R.outreachAttempted, text: 'outreach tried, member not reached' });
+      if (ctx.booked && g.measurementYear === CUR_MY && ctx.booked <= g.due) parts.push({ pts: R.bookedVisit, text: 'a visit is booked on ' + mdy(ctx.booked) });
+      var score = parts.reduce(function (a, p) { return a + p.pts; }, 0);
+      g.priorityScore = score; g.priority = score >= R.cutoffs.high ? 'High' : (score >= R.cutoffs.medium ? 'Medium' : 'Low');
+      g.priorityWhy = parts.map(function (p) { return p.text + ' (' + (p.pts > 0 ? '+' : '') + p.pts + ')'; });
+      (g.history || []).forEach(function (h) { if (h.event === 'Identified' || h.event === 'Overdue') h.priority = g.priority; });
+    });
   }
   function hash(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0); }
 
@@ -56313,7 +56389,7 @@ body.leap-view .mbq-v.has{color:#3E5FCA}
       var suffix = (hash(m.id + code) % 0xffffff).toString(16).padStart(6, '0');
       var gap = {
         id: 'gap-' + code.toLowerCase().replace('-', '') + '-' + MY + '0101-' + MY + '1231-' + suffix,
-        memberId: m.id, measure: code, name: meas.name, status: status, priority: priorityFor(open, due), source: 'System', measurementYear: MY, hedisVersion: HEDIS_VERSION,
+        memberId: m.id, measure: code, name: meas.name, status: status, priority: priorityFor(open, due), source: 'System', measurementYear: MY, hedisVersion: HEDIS_VERSION, exclusionReason: status === 'Excluded' ? ev.exclusion : '',
         identified: identified, due: iso(due), closed: closed, overdue: open && due < TODAY,
         recommendedAction: open ? meas.action : (status === 'Closed' ? 'None needed' : 'None (excluded)'),
         whyOpen: open ? (ev.why || meas.why) : (status === 'Closed' ? 'Closed: qualifying evidence was found.' : 'Excluded: ' + ev.exclusion + '.'),
@@ -56328,7 +56404,8 @@ body.leap-view .mbq-v.has{color:#3E5FCA}
   var ALL = [], BY_MEMBER = {}, BY_ID = {};
 
   membersDB.forEach(function (m) {
-    var consented = m.consentStatus === 'Consented' && m.memberStatus !== 'Care Management Ended';          // gaps are only worked out for members who have consented
+    var consented = true;          // gaps are worked out for every member; consent limits contact only, it does not limit gaps
+    var noContact = !(m.consentStatus === 'Consented' && m.memberStatus !== 'Care Management Ended');
     var svc = consented ? services(m) : [];
     var res = consented ? evalMember(m, svc, true) : { gaps: [], eligibleCount: 0, metCount: 0 };
     var gaps = res.gaps, eligibleCount = res.eligibleCount, metCount = res.metCount;
@@ -56347,9 +56424,14 @@ body.leap-view .mbq-v.has{color:#3E5FCA}
       var oc = (lastNote.outcome || '').toLowerCase();
       outreach = (oc.indexOf('voicemail') > -1 || oc.indexOf('no answer') > -1) ? OUTREACH[1] : (upcoming.length ? OUTREACH[3] : OUTREACH[2]);
     }
+    var bookedDate = (m.appointments || []).filter(function (a) { return a.type !== 'Care Management'; }).map(function (a) { return a.startDate.slice(0, 10); }).filter(function (d) { return d >= iso(TODAY); }).sort()[0] || '';
+    PCTX[m.id] = { outreach: outreach, booked: bookedDate };
+    applyPriority(m, gaps, PCTX[m.id]);
     m.gapSummary = {
-      hidden: !consented,
+      hidden: false, noContact: noContact,
       open: openGaps.length, openNames: openGaps.map(function (g) { return g.measure; }).join(', '), closed: closedGaps.length, excluded: gaps.length - openGaps.length - closedGaps.length,
+      closedNames: closedGaps.map(function (g) { return g.measure; }).join(', '),
+      excludedNames: gaps.filter(function (g) { return g.status === 'Excluded'; }).map(function (g) { return g.measure + ': ' + g.exclusionReason; }).join('; '),
       eligible: eligibleCount, met: metCount,
       firstIdentified: openGaps.length ? openGaps.map(function (g) { return g.identified; }).sort()[0] : '',
       lastClosed: closedGaps.length ? closedGaps.map(function (g) { return g.closed; }).sort().slice(-1)[0] : '',
@@ -56371,11 +56453,30 @@ body.leap-view .mbq-v.has{color:#3E5FCA}
   EARLIER.forEach(function (yr) {
     setYear(yr); MEASURES = buildMeasures();
     membersDB.forEach(function (m) {
-      if (!(m.consentStatus === 'Consented' && m.memberStatus !== 'Care Management Ended')) return;
-      m.careGapsByYear[yr] = evalMember(m, services(m), false).gaps;
+      var gaps = evalMember(m, services(m), false).gaps;
+      if (yr === CUR_MY - 1) {      // sample history for the Measurement Year filter: some of last year's gaps were closed by a visit or test in that year
+        var seeded = false;
+        gaps.forEach(function (g) {
+          if (g.status !== 'Open' || (g.measure !== 'WCV' && g.measure !== 'COL-E')) return;
+          var h = hash(m.id + g.measure + yr); if (h % 5 > 2) return;
+          var mo = ('0' + (3 + (h >>> 3) % 7)).slice(-2), dy = ('0' + (5 + (h >>> 7) % 20)).slice(-2), wc = g.measure === 'WCV';
+          var cl = (m.healthHistory.claims = m.healthHistory.claims || {}); cl.professional = cl.professional || [];
+          cl.professional.push({ id: 'PROF-' + m.id + '-S' + yr + g.measure, provider: wc ? 'Queen City Family Medicine' : 'Carolina Digestive Health', dates: yr + '-' + mo + '-' + dy, total: wc ? '$165.00' : '$85.00', status: 'Paid', service: wc ? 'Well-child visit' : 'Stool test (FIT)' });
+          seeded = true;
+        });
+        if (seeded) gaps = evalMember(m, services(m), false).gaps;
+      }
+      applyPriority(m, gaps, PCTX[m.id] || {});
+      m.careGapsByYear[yr] = gaps;
     });
   });
   setYear(CUR_MY); MEASURES = buildMeasures();
+
+  // Sample Encounter data: a visit is on record but its claim has not arrived yet. Shown as a quiet note in Gap Evidence (two or three open gaps only).
+  (function () {
+    var open = ALL.filter(function (g) { return g.status === 'Open'; });
+    [2, 7, 12].forEach(function (i, k) { var g = open[i]; if (g) g.encounter = { date: iso(addDays(TODAY, -(8 + k * 6))), source: 'Encounter data' }; });
+  })();
 
   function memberMatches(m, f) {
     var s = m.gapSummary || { open: 0 };
@@ -56399,6 +56500,8 @@ body.leap-view .mbq-v.has{color:#3E5FCA}
   window.CareGapsData = {
     MY: CUR_MY, EARLIER: EARLIER, MEASURES: MEASURES, ORDER: ORDER, TODAY: TODAY,
     all: function () { return ALL; },
+    ofYear: function (y) { if (y === CUR_MY) return ALL; return Object.keys(BY_ID).map(function (k) { return BY_ID[k]; }).filter(function (g) { return g.measurementYear === y; }); },
+    REFRESHED: iso(addDays(TODAY, -1)),
     forMember: function (id) { return BY_MEMBER[id] || []; },
     byId: function (id) { return BY_ID[id]; },
     memberMatches: memberMatches,
