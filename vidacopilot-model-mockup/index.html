@@ -19051,6 +19051,23 @@ th.fm-cc input:checked,th.fm-cc input:indeterminate{background:#3E5FCA;border-co
 .fm-sel th:nth-child(4){width:18%;}
 .fm-sel th:nth-child(5){width:16%;}
 .fm-sel th:nth-child(6){width:8%;}
+/* Customer source code column: widths for the 6-column table (and the 7-column table in bulk edit mode) */
+.fm-tbl.fm-cs th:nth-child(1){width:20%;}
+.fm-tbl.fm-cs th:nth-child(2){width:20%;}
+.fm-tbl.fm-cs th:nth-child(3){width:22%;}
+.fm-tbl.fm-cs th:nth-child(4){width:14%;}
+.fm-tbl.fm-cs th:nth-child(5){width:14%;}
+.fm-tbl.fm-cs th:nth-child(6){width:10%;}
+.fm-tbl.fm-cs.fm-sel th:nth-child(2){width:17%;}
+.fm-tbl.fm-cs.fm-sel th:nth-child(3){width:17%;}
+.fm-tbl.fm-cs.fm-sel th:nth-child(4){width:20%;}
+.fm-tbl.fm-cs.fm-sel th:nth-child(5){width:12%;}
+.fm-tbl.fm-cs.fm-sel th:nth-child(6){width:12%;}
+.fm-tbl.fm-cs.fm-sel th:nth-child(7){width:8%;}
+.fm-bt.fm-bt-cs th:nth-child(1){width:34% !important;}
+.fm-bt.fm-bt-cs th:nth-child(2){width:26% !important;}
+.fm-search{width:340px;}
+.fm-bt.fm-bt-cs td{vertical-align:middle;}
 .fm-tbl tr.fm-sl td{background:#F4F6FD;}
 /* modal */
 .fm-pd.fm-pd-bulk{width:880px;padding:18px;}
@@ -20163,6 +20180,17 @@ body #sevida-ai-wrapper .g2 .cb.p0{overflow-x:auto;}
       ['Domestic Partner', 'T', 'org', null, 0, DK, 'Nov 10, 2026'], ['Separated', null, 'none', null, 0]])
   ];
 
+  // Sample customer source codes: the code this organization's own system sends for each value. Invented sample data.
+  var SRC = {
+    engagement: ['PEND', 'ATT', 'ENR', 'DECL', 'WAIT'],
+    gender: ['M', 'F', 'NB', 'NS'],
+    referral: ['NEW', 'SENT', 'ACC', 'DEC', 'CAN', 'CMP', 'REV'],
+    task: ['OPEN', 'INPROG', 'HOLD', 'DONE', 'CANC', 'WOM'],
+    marital: ['MAR', 'SIN', 'DIV', 'WID', 'DP', 'SEP']
+  };
+  var CS = true; // the Customer source code field is in every version (1, 2 and 3)
+  LOOKUPS.forEach(function (l) { l.rows.forEach(function (r, i) { r.cs = (SRC[l.id] || [])[i] || null; }); });
+
   var S = {
     ver: 2, tab: 'map', admin: true, lk: 'engagement', q: '', only: false, menu: null, dlg: null, opener: null, bulk: false, sel: {},
     hist: [
@@ -20241,6 +20269,7 @@ body #sevida-ai-wrapper .g2 .cb.p0{overflow-x:auto;}
     var chk = S.bulk ? '<td class="fm-cc"><input type="checkbox" data-sel="' + i + '" aria-label="Select ' + esc(r.v) + '"' + (S.sel[i] ? ' checked' : '') + '></td>' : '';
     return '<tr data-i="' + i + '" class="' + (un ? 'fm-un' : '') + (S.bulk && S.sel[i] ? ' fm-sl' : '') + '">' + chk +
       '<td>' + esc(r.v) + '</td>' +
+      (CS ? '<td>' + dash(r.cs) + '</td>' : '') +
       '<td>' + dash(r.code) + seen + '</td><td>' + dash(r.by) + '</td><td>' + dash(r.on) + '</td>' +
       '<td class="fm-ac">' + (S.admin ? '<button type="button" class="fm-kb" data-act="menu" data-i="' + i + '" aria-haspopup="menu" aria-expanded="false" aria-label="Actions for ' + esc(r.v) + '">' + I.dots + '</button>' : '') + '</td></tr>';
   }
@@ -20253,7 +20282,7 @@ body #sevida-ai-wrapper .g2 .cb.p0{overflow-x:auto;}
     $('fm-ro').hidden = S.admin;
     var q = S.q.trim().toLowerCase(), idx = [];
     lk.rows.forEach(function (r, i) {
-      if (q && r.v.toLowerCase().indexOf(q) < 0) return;
+      if (q && r.v.toLowerCase().indexOf(q) < 0 && !(CS && (r.cs || '').toLowerCase().indexOf(q) >= 0)) return;
       if (S.only && r.src !== 'none') return;
       idx.push(i);
     });
@@ -20261,8 +20290,10 @@ body #sevida-ai-wrapper .g2 .cb.p0{overflow-x:auto;}
     $('fm-bb').hidden = !v3; $('fm-bcn').hidden = !(v3 && S.bulk);
     S.vis = idx;
     $('fm-lt').textContent = 'List of FHIR Code Mappings (' + idx.length + ')';
+    $('fm-q').placeholder = CS ? 'Search by Value name or Customer source code' : 'Search by Value name';
+    $('fm-q').setAttribute('aria-label', CS ? 'Search by value name or customer source code' : 'Search by value name');
     $('fm-clr').disabled = !(q || S.only);
-    $('fm-tw').innerHTML = '<table class="fm-tbl' + (S.bulk ? ' fm-sel' : '') + '"><thead><tr>' + (S.bulk ? '<th scope="col" data-no-sort class="fm-cc"><input type="checkbox" id="fm-all" aria-label="Select all values in this list"></th>' : '') + '<th scope="col" data-no-sort>Value name</th><th scope="col" data-no-sort>FHIR code</th><th scope="col" data-no-sort>Updated by</th><th scope="col" data-no-sort>Updated On</th><th scope="col" data-no-sort class="fm-ac"><span class="fm-sr">Actions</span></th></tr></thead><tbody>' +
+    $('fm-tw').innerHTML = '<table class="fm-tbl' + (CS ? ' fm-cs' : '') + (S.bulk ? ' fm-sel' : '') + '"><thead><tr>' + (S.bulk ? '<th scope="col" data-no-sort class="fm-cc"><input type="checkbox" id="fm-all" aria-label="Select all values in this list"></th>' : '') + '<th scope="col" data-no-sort>Value name</th>' + (CS ? '<th scope="col" data-no-sort>Customer source code</th>' : '') + '<th scope="col" data-no-sort>FHIR code</th><th scope="col" data-no-sort>Updated by</th><th scope="col" data-no-sort>Updated On</th><th scope="col" data-no-sort class="fm-ac"><span class="fm-sr">Actions</span></th></tr></thead><tbody>' +
       idx.map(function (i) { return rowHTML(lk, lk.rows[i], i); }).join('') + '</tbody></table>' +
       (idx.length ? '' : '<div class="fm-empty">' + (S.only && !q ? 'Every value in this lookup has a code.' : 'No values match your search.') + '</div>');
     paintSel(); renderHist(); updateBadges();
@@ -20348,11 +20379,11 @@ body #sevida-ai-wrapper .g2 .cb.p0{overflow-x:auto;}
     if (og) bl.push(og + (og === 1 ? ' value has' : ' values have') + ' a code your organization set');
     var rows = d.rows.map(function (i, k) {
       var r = lk.rows[i];
-      return '<tr><td>' + esc(r.v) + '</td><td><input type="text" class="fm-pdin fm-bin" data-k="' + k + '" data-i="' + i + '" value="' + esc(r.code || '') + '" placeholder="FHIR Code" aria-label="FHIR code for ' + esc(r.v) + '" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="fm-pdw" id="fm-bw' + k + '" aria-live="polite"></div></td></tr>';
+      return '<tr><td>' + esc(r.v) + '</td>' + (CS ? '<td>' + dash(r.cs) + '</td>' : '') + '<td><input type="text" class="fm-pdin fm-bin" data-k="' + k + '" data-i="' + i + '" value="' + esc(r.code || '') + '" placeholder="FHIR Code" aria-label="FHIR code for ' + esc(r.v) + '" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="fm-pdw" id="fm-bw' + k + '" aria-live="polite"></div></td></tr>';
     }).join('');
     return '<div class="fm-bh"><h2 class="fm-bt-t" id="fm-pt">Bulk Edit FHIR Codes</h2><button type="button" class="fm-pdx" data-p="close" aria-label="Close">' + I.close + '</button></div>' +
       '<div class="fm-bsum"><p class="fm-bsh">You are editing ' + n + (n === 1 ? ' value' : ' values') + ' in ' + esc(lk.name) + '</p><ul>' + bl.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul></div>' +
-      '<div class="fm-btw"><table class="fm-bt"><thead><tr><th scope="col" data-no-sort>Field value</th><th scope="col" data-no-sort>FHIR code</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<div class="fm-btw"><table class="fm-bt' + (CS ? ' fm-bt-cs' : '') + '"><thead><tr><th scope="col" data-no-sort>Field value</th>' + (CS ? '<th scope="col" data-no-sort>Customer source code</th>' : '') + '<th scope="col" data-no-sort>FHIR code</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
       '<div class="fm-pdh2">Sent to FHIR field <code>' + esc(lk.target) + '</code>. Spell each code exactly, for example <b>on-hold</b>. A value you leave as it is keeps its current code.</div><div class="fm-pde" id="fm-be2" role="alert"></div>' +
       '<div class="fm-bf"><button type="button" class="fm-pdb fm-pdb-c" data-p="close">Close</button><button type="button" class="fm-pdb fm-pdb-p" data-p="submit">Submit</button></div>';
   }
@@ -20381,6 +20412,7 @@ body #sevida-ai-wrapper .g2 .cb.p0{overflow-x:auto;}
       '<div class="fm-pdbd">' + info +
       '<div class="fm-pdr"><span class="fm-pdl">Lookup name</span><div class="fm-pdv">' + esc(lk.name) + '</div></div>' +
       '<div class="fm-pdr"><span class="fm-pdl">Field value</span><div class="fm-pdv">' + esc(r.v) + '</div></div>' +
+      (CS ? '<div class="fm-pdr"><label class="fm-pdl" for="fm-cs">Customer source code <span class="fm-req" aria-hidden="true">*</span></label><div><input type="text" id="fm-cs" class="fm-pdin" value="' + esc(d.cs != null ? d.cs : (r.cs || '')) + '" placeholder="Customer source code" autocomplete="off" autocapitalize="off" spellcheck="false" aria-required="true" aria-describedby="fm-csh fm-cse"><div class="fm-pdh2" id="fm-csh">The code your own system sends for this value, for example <b>M</b> for Male. Use the same spelling and capital letters.</div><div class="fm-pde" id="fm-cse" role="alert"></div></div></div>' : '') +
       '<div class="fm-pdr"><label class="fm-pdl"' + (edit ? ' for="fm-f"' : '') + '>FHIR code' + (edit ? ' <span class="fm-req" aria-hidden="true">*</span>' : '') + '</label><div>' + field +
       (edit ? '<div class="fm-pdh2" id="fm-fh">' + hint + '</div><div class="fm-pdw" id="fm-fw" aria-live="polite"></div><div class="fm-pde" id="fm-fe" role="alert"></div>' : '') + '</div></div>' +
       (edit ? '<div class="fm-pdq">* Required</div>' : '') + '</div>' +
@@ -20400,6 +20432,7 @@ body #sevida-ai-wrapper .g2 .cb.p0{overflow-x:auto;}
     m.addEventListener('input', function (e) {
       var t = e.target; if (!S.dlg) return;
       if (t.classList.contains('fm-bin')) { $('fm-be2').textContent = ''; $('fm-bw' + t.getAttribute('data-k')).textContent = warnText(lkObj(S.dlg.lk), t.value.trim()); return; }
+      if (t.id === 'fm-cs') { $('fm-cse').textContent = ''; return; }
       if (t.id !== 'fm-f') return;
       var lk = lkObj(S.dlg.lk); $('fm-fe').textContent = ''; $('fm-fw').textContent = S.ver >= 2 ? warnText(lk, t.value.trim()) : '';
     });
@@ -20410,7 +20443,7 @@ body #sevida-ai-wrapper .g2 .cb.p0{overflow-x:auto;}
         if (at < all.length - 1) all[at + 1].focus(); else submitDlg();
         return;
       }
-      if (e.key === 'Enter' && e.target.id === 'fm-f' && e.target.tagName === 'INPUT') { e.preventDefault(); submitDlg(); return; }
+      if (e.key === 'Enter' && (e.target.id === 'fm-f' || e.target.id === 'fm-cs') && e.target.tagName === 'INPUT') { e.preventDefault(); submitDlg(); return; }
       if (e.key === 'Tab') {
         var f = [].slice.call(m.querySelectorAll('button,input,select,[tabindex]:not([tabindex="-1"])')).filter(function (x) { return !x.disabled; });
         if (!f.length) return; var a = f[0], z = f[f.length - 1];
@@ -20457,17 +20490,23 @@ body #sevida-ai-wrapper .g2 .cb.p0{overflow-x:auto;}
     var d = S.dlg; if (!d) return;
     if (d.mode === 'bulk') { submitBulk(); return; }
     var lk = lkObj(d.lk), r = lk.rows[d.i], f = $('fm-f'), val = (f.value || '').trim(), err = $('fm-fe');
+    var csEl = $('fm-cs'), csv = csEl ? csEl.value.trim() : null;
+    if (csEl && !csv) { $('fm-cse').textContent = 'Customer source code is required.'; csEl.setAttribute('aria-invalid', 'true'); csEl.focus(); return; }
     var revert = false;
     if (!val) {
       if (d.mode === 'update' && r.src === 'org' && r.def) revert = true;
       else { err.textContent = 'FHIR code is required.'; f.setAttribute('aria-invalid', 'true'); f.focus(); return; }
     }
     var from = r.code, to = revert ? r.def : val;
-    if (to === from && r.src === 'org' && !revert) { closeDlg(); return; }
+    var csSame = csv == null || csv === (r.cs || ''), codeSame = to === from && !revert && (r.src === 'org' || !csSame);
+    if (codeSame && csSame) { closeDlg(); return; }
     var when = new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
-    S.hist.unshift({ t: when, who: 'Maria Lopez (you)', lk: lk.name, v: r.v, from: from, to: to });
-    r.code = to; r.src = revert ? 'global' : 'org';
-    r.by = revert ? null : 'Maria Lopez (you)'; r.on = revert ? null : todayStr();
+    if (!csSame) { S.hist.unshift({ t: when, who: 'Maria Lopez (you)', lk: lk.name, v: r.v, what: 'Customer source code', from: r.cs, to: csv }); r.cs = csv; }
+    if (!codeSame) {
+      S.hist.unshift({ t: when, who: 'Maria Lopez (you)', lk: lk.name, v: r.v, from: from, to: to });
+      r.code = to; r.src = revert ? 'global' : 'org';
+    }
+    r.by = (revert && csSame) ? null : 'Maria Lopez (you)'; r.on = (revert && csSame) ? null : todayStr();
     var name = r.v, row = d.i;
     S.opener = null; closeDlg(); render();
     var kb = document.querySelector('.fm-kb[data-i="' + row + '"]'); if (kb) kb.focus();
@@ -20482,7 +20521,7 @@ body #sevida-ai-wrapper .g2 .cb.p0{overflow-x:auto;}
 
   function renderHist() {
     var rows = S.hist.map(function (h) {
-      return '<tr><td>' + esc(h.t) + '</td><td>' + esc(h.who) + '</td><td>' + esc(h.lk) + '</td><td><b>' + esc(h.v) + '</b></td><td>' + codeText(h.from) + '<span class="fm-arrow" aria-label="became">→</span>' + codeText(h.to) + '</td></tr>';
+      return '<tr><td>' + esc(h.t) + '</td><td>' + esc(h.who) + '</td><td>' + esc(h.lk) + '</td><td><b>' + esc(h.v) + '</b></td><td>' + (h.what ? esc(h.what) + ': ' : '') + codeText(h.from) + '<span class="fm-arrow" aria-label="became">→</span>' + codeText(h.to) + '</td></tr>';
     }).join('');
     $('fm-hist').innerHTML = '<table class="fm-tbl fm-ht"><thead><tr><th scope="col" data-no-sort>When</th><th scope="col" data-no-sort>Who</th><th scope="col" data-no-sort>Lookup</th><th scope="col" data-no-sort>Value</th><th scope="col" data-no-sort>Change</th></tr></thead><tbody>' + rows + '</tbody></table>';
   }
@@ -21034,7 +21073,7 @@ if (location.hash === '#signin') document.addEventListener('DOMContentLoaded', a
             <div class="pg ag-v2" id="pg-app-agents">
       <div class="ph">
         <div><div class="ph-t">Application agents</div><div class="ph-s">UI-triggered agents that appear as action buttons in the care manager app. Each calls a skill with patient context.</div></div>
-        <div class="ph-a" style="gap:12px;"><label for="ag-version" style="font-size:12px;color:var(--ink3);">Version</label><select id="ag-version" class="mdl-sel" onchange="agSetVersion(this.value)"><option value="1">Version 1</option><option value="2">Version 2</option><option value="3">Version 3 &middot; 11 Dec 2026</option><option value="4" selected>Version 4 &middot; 14 Dec 2026</option></select><label for="mdl-role" style="font-size:12px;color:var(--ink3);">Viewing as</label><select id="mdl-role" class="mdl-sel" onchange="mdlSetRole(this.value)"><option value="admin">Admin</option><option value="care_manager">Care Manager</option></select><button class="btnp" onclick="openNewAppAgentModal()">+ New application agent</button></div>
+        <div class="ph-a" style="gap:12px;"><label for="ag-version" style="font-size:12px;color:var(--ink3);">Version</label><select id="ag-version" class="mdl-sel" onchange="agSetVersion(this.value)"><option value="1">Version 1</option><option value="2">Version 2</option><option value="3">Version 3 &middot; 11 Dec 2026</option><option value="4">Version 4 &middot; 14 Dec 2026</option><option value="5" selected>Version 5 &middot; 22 Dec 2026</option></select><label for="mdl-role" style="font-size:12px;color:var(--ink3);">Viewing as</label><select id="mdl-role" class="mdl-sel" onchange="mdlSetRole(this.value)"><option value="admin">Admin</option><option value="care_manager">Care Manager</option></select><button class="btnp" onclick="openNewAppAgentModal()">+ New application agent</button></div>
       </div>
       <div class="stats" style="margin-bottom:18px;">
         <div class="stat"><div class="stat-l">Active</div><div class="stat-v">12</div><div class="stat-d">+2 this week</div></div>
@@ -57062,7 +57101,7 @@ function doReassignCM() {
   // ── APPLICATION AGENTS — VERSIONS ─────────────────────────────────────────────
   // Version 1 = the page as it was. Version 2 = the real Application agents pages (list, new agent, agent page, as on Dev)
   // with the changes from the Application agents research (Dec 2026). Default: Version 2.
-  window._agVer = 4;
+  window._agVer = 5;
   var AG2 = {view:'list', id:null, tab:'overview', edit:false, confirmDel:false, q:'', f:{status:'',model:'',trigger:'',owner:''}, page:0, sortKey:'name', sortDir:1, panel:false, guard:[], pk:{skn:[],ske:[],tln:[],tle:[],open:null,drag:null}};
   var AG2_PAGE = 20;
   var AG2_DESC_MAX = 80;  // characters shown in the list before "... See more"
@@ -57192,10 +57231,12 @@ function doReassignCM() {
   // ONE info icon + ONE tooltip for the whole page: the same icon and tooltip box the table headers use (data-a11y-tip)
   function ag2I(text, note){ var t = text + (note ? ' (Proposal: '+note+')' : ''); return '<span class="th-info ag2-ic" tabindex="0" role="img" aria-label="'+esc(t)+'" data-a11y-tip="'+esc(t)+'" onclick="event.stopPropagation()">'+AG2_SVG_I+'</span>'; }
   function ag2P(tip){ var t = 'Proposal: '+tip; return '<span class="ag2-p" tabindex="0" role="img" aria-label="'+esc(t)+'" data-a11y-tip="'+esc(t)+'" onclick="event.stopPropagation()">P</span>'; }
+  function ag2A21(tip){ var t = 'After 21 Dec: '+tip; return '<span class="chip c-pri rn-a21" tabindex="0" role="img" aria-label="'+esc(t)+'" data-a11y-tip="'+esc(t)+'" onclick="event.stopPropagation()">After 21 Dec</span>'; }
   function ag2F(label, ctl, o){
     o = o || {};
     return '<div class="ag2-f'+(o.full?' ag2-full':'')+'"><label'+(o['for']?' for="'+o['for']+'"':'')+'>'+label+(o.req?' <span class="ag2-req" aria-hidden="true">*</span>':'')+(o.tag?ag2P(o.tag):'')+(o.note?ag2I(o.note):'')+'</label><div class="ag2-c">'+ctl+'</div></div>';
   }
+  var AG2_NE = ' <span class="ag2-na">(not enforced yet)</span>';
   var AG2_LOCK_V2 = 'Not yet configurable in this release.', AG2_LOCK_V3 = 'Not yet configurable in this release. Default values can change.', AG2_LOCK = AG2_LOCK_V3;
   var AG2_SVG_SEARCH = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
   var AG2_SVG_FILTER = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18l-7 9v6l-4 2v-8z"/></svg>';
@@ -57291,7 +57332,7 @@ function doReassignCM() {
       + '<button type="button" class="ag2-new" onclick="ag2.toNew()"'+(admin?'':' disabled title="Only an admin can create an agent"')+'><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>New Application Agent</button>'+(admin?'':ag2P('Only admins can create agents. Not in the current app.','dn rt'))+'</div></div>'
       + '<div class="ag2-af"><span>Active Filters:</span>'+(any ? chips+'<button type="button" class="ag2-clear" onclick="ag2.clearAll()">Clear Filters</button>' : '<i>No active filters</i>')+'</div>'
       + '<div class="ag2-tw"><table class="ag2-t"><thead><tr>'
-      + AG2_COLS_V4.map(function(c){ return '<th scope="col" onclick="ag2.sort(\''+c[0]+'\')" aria-sort="'+(AG2.sortKey===c[0] ? (AG2.sortDir>0?'ascending':'descending') : 'none')+'"><span class="g" aria-hidden="true">&#8942;&#8942;</span>'+c[1]+(c[2]?ag2P(c[2],'dn '+c[3]):'')+'<span class="s" aria-hidden="true">'+(AG2.sortKey===c[0] ? (AG2.sortDir>0?'&#9650;':'&#9660;') : '')+'</span></th>'; }).join('')
+      + AG2_COLS_V4.map(function(c){ return '<th scope="col" onclick="ag2.sort(\''+c[0]+'\')" aria-sort="'+(AG2.sortKey===c[0] ? (AG2.sortDir>0?'ascending':'descending') : 'none')+'"><span class="g" aria-hidden="true">&#8942;&#8942;</span>'+c[1]+(c[2]?ag2P(c[2],'dn '+c[3]):'')+((c[0]==='lastRun'&&window._agVer>=5)?ag2A21('The Last run column on the agents list.'):'')+'<span class="s" aria-hidden="true">'+(AG2.sortKey===c[0] ? (AG2.sortDir>0?'&#9650;':'&#9660;') : '')+'</span></th>'; }).join('')
       + '</tr></thead><tbody>';
     if(!show.length) h += '<tr><td colspan="6" class="ag2-empty">There are no records that meet current criteria</td></tr>';
     show.forEach(function(a){
@@ -57477,13 +57518,13 @@ function doReassignCM() {
       + ag2F('Model',modelSel,{req:1,'for':'ag2n-model',tag:'Model is required and must be on the approved list. Not in the current app.'})
       + ag2F('Active',sw,{note:'Leave off to save the agent without switching it on. An admin can switch it on later.',tag:'Replaces Save as Draft. The agent is saved inactive until an admin switches it on.'})
       + '<div class="ag2-sec">Run settings</div>'
-      + '<div class="ag2-note ag2-rsn">Trigger, memory scope and rate limit use default values for now. The defaults can change.</div>'
+      + '<div class="ag2-note ag2-rsn">'+(window._agVer>=5?'Trigger and memory scope use default values for now. The defaults can change. Timeout and rate limit are not enforced yet.':'Trigger, memory scope and rate limit use default values for now. The defaults can change.')+'</div>'
       + ag2F('Trigger','<select id="ag2n-trigger" disabled>'+ag2Opts(AG2_TRIGGERS,'Manual invoke')+'</select>',{note:AG2_LOCK,'for':'ag2n-trigger'})
       + ag2F('Memory scope','<select id="ag2n-memory" disabled>'+ag2Opts(AG2_MEMORY,'Ephemeral')+'</select>',{note:AG2_LOCK,'for':'ag2n-memory'})
       + ag2F('Temperature','<input type="number" id="ag2n-temp" value="0.2" min="0" max="1" step="0.1">',{'for':'ag2n-temp'})
       + ag2F('Max tokens','<input type="number" id="ag2n-max" value="1000" min="256" max="8192" step="256">',{'for':'ag2n-max'})
-      + ag2F('Timeout (seconds)','<input type="number" id="ag2n-timeout" value="30" min="5" max="300" step="5">',{'for':'ag2n-timeout'})
-      + ag2F('Rate limit (runs/user/day)','<input type="number" id="ag2n-rate" value="50" disabled>',{note:AG2_LOCK,'for':'ag2n-rate'})
+      + ag2F('Timeout (seconds)'+(window._agVer>=5?AG2_NE:''),'<input type="number" id="ag2n-timeout" value="30" min="5" max="300" step="5"'+(window._agVer>=5?' disabled':'')+'>',(window._agVer>=5?{note:'Every run stops after 15 minutes.','for':'ag2n-timeout'}:{'for':'ag2n-timeout'}))
+      + ag2F('Rate limit (runs/user/day)'+(window._agVer>=5?AG2_NE:''),'<input type="number" id="ag2n-rate" value="50" disabled>',{note:AG2_LOCK,'for':'ag2n-rate'})
       + '<div class="ag2-sec">Guardrails</div>'
       + ag2F('Guardrails',gc,{full:1})
       + '</div><div class="ag2-reqn">* Required '+ag2P('Required fields are marked with * on every form.','lf')+'</div>'
@@ -57501,13 +57542,13 @@ function doReassignCM() {
       + ag2F('Skills', ed ? ag2Pick('ske') : ro(ag2SkillRo(a)), {full:1,tag:'Pick several skills and drag them into the order you want. The current app allows one skill.'})
       + ag2F('Model', modelCtl, {req:1,'for':'ag2e-model',tag:'Required, and must be on the approved list. Also shows the model ID. Not in the current app.'}) + '<div></div>'
       + '<div class="ag2-sec">Run settings</div>'
-      + '<div class="ag2-note ag2-rsn">Trigger, memory scope and rate limit use default values for now. The defaults can change.</div>'
+      + '<div class="ag2-note ag2-rsn">'+(window._agVer>=5?'Trigger and memory scope use default values for now. The defaults can change. Timeout and rate limit are not enforced yet.':'Trigger, memory scope and rate limit use default values for now. The defaults can change.')+'</div>'
       + ag2F('Trigger', ed ? '<select id="ag2e-trigger" disabled>'+ag2Opts(AG2_TRIGGERS, a.trigger)+'</select>' : ro(ag2Val(a,'trigger')), {note:AG2_LOCK})
       + ag2F('Memory scope', ed ? '<select disabled>'+ag2Opts(AG2_MEMORY, a.memory)+'</select>' : ro(ag2Val(a,'memory')), {note:AG2_LOCK})
       + ag2F('Temperature', ed ? '<input type="number" id="ag2e-temp" value="'+esc(a.temperature!==undefined?a.temperature:0.2)+'" min="0" max="1" step="0.1">' : ro(esc(a.temperature!==undefined?a.temperature:0.2)))
       + ag2F('Max tokens', ed ? '<input type="number" id="ag2e-max" value="'+esc(a.maxTokens||1000)+'" min="256" max="8192" step="256">' : ro(esc(a.maxTokens||1000)))
-      + ag2F('Timeout (seconds)', ed ? '<input type="number" id="ag2e-timeout" value="'+esc(a.timeout||30)+'" min="5" max="300" step="5">' : ro(esc(a.timeout||30)))
-      + ag2F('Rate limit (runs/user/day)', ed ? '<input type="number" value="'+esc(a.rateLimitPerUser||50)+'" disabled>' : ro(esc(a.rateLimitPerUser||50)), {note:AG2_LOCK})
+      + ag2F('Timeout (seconds)'+(window._agVer>=5?AG2_NE:''), ed ? '<input type="number" id="ag2e-timeout" value="'+esc(a.timeout||30)+'" min="5" max="300" step="5"'+(window._agVer>=5?' disabled':'')+'>' : ro(esc(a.timeout||30)), (window._agVer>=5?{note:'Every run stops after 15 minutes.'}:undefined))
+      + ag2F('Rate limit (runs/user/day)'+(window._agVer>=5?AG2_NE:''), ed ? '<input type="number" value="'+esc(a.rateLimitPerUser||50)+'" disabled>' : ro(esc(a.rateLimitPerUser||50)), {note:AG2_LOCK})
       + '</div>';
     var toolsRo = (a.tools&&a.tools.length) ? a.tools.map(function(t){ return chip(t,'c-pri'); }).join(' ') : '<span class="ag2-na">No tools bound &mdash; auto-routed by SkillFinder.</span>';
     var tools = '<div class="ag2-note" style="margin:0 0 10px;">Tools come from the agent&rsquo;s skills. They can&rsquo;t be added or removed here.</div>'+toolsRo;
@@ -57698,7 +57739,7 @@ function doReassignCM() {
     open2: function(id){ var pg=document.getElementById('pg-app-agents'); if(pg && !pg.offsetParent && window.showSevidaAI) window.showSevidaAI('app-agents'); window.ag2.open(id); }
   };
   window.agSetVersion = function(v){
-    window._agVer = (parseInt(v,10)===1) ? 1 : (parseInt(v,10)===4 ? 4 : (parseInt(v,10)===3 ? 3 : 2)); if(window._agVer>=4){ AG2.f.trigger = ''; AG2.f.owner = ''; }
+    window._agVer = (parseInt(v,10)===1) ? 1 : (parseInt(v,10)===5 ? 5 : (parseInt(v,10)===4 ? 4 : (parseInt(v,10)===3 ? 3 : 2))); if(window._agVer>=4){ AG2.f.trigger = ''; AG2.f.owner = ''; }
     AG2.view = 'list'; AG2.edit = false; AG2.confirmDel = false; AG2.panel = false;
     if(window._agVer>=2 && window.SvDT && SvDT.get && SvDT.get('app-agents')){ SvDT.setActive('app-agents', false); SvDT.destroy('app-agents'); }
     var s = document.getElementById('ag-version'); if(s) s.value = String(window._agVer);
@@ -106862,6 +106903,8 @@ body.sp-edit-mode-active .vida-sparkle-widget-btn[data-usp] { display: none !imp
 })();
 </script>
 <style id="rn-css">
+.rn-a21{margin-left:8px;font-size:11px;vertical-align:middle;cursor:help;white-space:nowrap;}
+
 /* Runs page: reuses the Application Agents look (cloned from #ag2-wrap rules) */
 #rn-wrap{display:block !important;color:var(--ink,#1a1933);}
 #pg-runs{padding-top:6px;}
@@ -106897,9 +106940,12 @@ body.sp-edit-mode-active .vida-sparkle-widget-btn[data-usp] { display: none !imp
   function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
   function P(tip){ var t='Proposal: '+tip; return '<span class="ag2-p" tabindex="0" role="img" aria-label="'+esc(t)+'" data-a11y-tip="'+esc(t)+'" onclick="event.stopPropagation()">P</span>'; }
   function U(tip){ var t='Not confirmed: '+tip; return '<span class="ag2-p rn-u" tabindex="0" role="img" aria-label="'+esc(t)+'" data-a11y-tip="'+esc(t)+'" onclick="event.stopPropagation()">?</span>'; }
+  function A21(tip){ var t='After 21 Dec: '+tip; return '<span class="chip c-pri rn-a21" tabindex="0" role="img" aria-label="'+esc(t)+'" data-a11y-tip="'+esc(t)+'" onclick="event.stopPropagation()">After 21 Dec</span>'; }
   var PAGE = 8;
+  /* The Model column, filter and field stay hidden until the model is saved on every run (Shriya Jain, 22 Dec 2026; LPP-15843). Set to true to show them again. */
+  var SHOW_MODEL = false;
   var NA = '<span class="ag2-na">Not recorded</span>';
-  /* Sample runs, newest first. status: running | completed | stopped | failed | timedout | replaced */
+  /* Sample runs, newest first. status: running | completed | stopped | failed | replaced. Agent null = not recorded (run saved before the fix). */
   var STEPS = {
     sum:['Read member record (FHIR)','Read last 3 visits','Summarize visits','Write pre-visit summary'],
     inbox:['Read new message','Find message type','Route to team queue'],
@@ -106915,38 +106961,41 @@ body.sp-edit-mode-active .vida-sparkle-widget-btn[data-usp] { display: none !imp
     note:'Sample answer. Draft service note saved for review. (This text is made up for the mockup.)'
   };
   var RUNS = [
-    {id:'r01',agent:'Pre-Visit Summarizer',model:'Sonnet 4.6',st:'running',at:'14 Dec 2026, 11:42',tok:null,cost:null,k:'sum',done:2,live:true},
-    {id:'r02',agent:'Inbox Triage',model:'Haiku 4.5',st:'completed',at:'14 Dec 2026, 11:30',tok:1180,cost:0.0021,k:'inbox'},
-    {id:'r03',agent:'Care Gap Finder',model:'Sonnet 4.6',st:'completed',at:'14 Dec 2026, 10:58',tok:4260,cost:0.0183,k:'gap'},
-    {id:'r04',agent:'Referral Creator',model:'Sonnet 4.6',st:'timedout',at:'14 Dec 2026, 10:21',tok:640,cost:0.0027,k:'ref',done:2},
+    {id:'r21',own:true,agent:'Auto route',model:'Sonnet 4.6',st:'completed',at:'14 Dec 2026, 12:05',tok:2040,cost:0.0036,k:'inbox'},
+    {id:'r01',own:true,agent:'Pre-Visit Summarizer',model:'Sonnet 4.6',st:'running',at:'14 Dec 2026, 11:42',tok:null,cost:null,k:'sum',done:2,live:true},
+    {id:'r02',own:true,agent:'Inbox Triage',model:'Haiku 4.5',st:'completed',at:'14 Dec 2026, 11:30',tok:1180,cost:0.0021,k:'inbox'},
+    {id:'r03',own:true,agent:'Care Gap Finder',model:'Sonnet 4.6',st:'completed',at:'14 Dec 2026, 10:58',tok:4260,cost:0.0183,k:'gap'},
+    {id:'r04',agent:'Referral Creator',model:'Sonnet 4.6',st:'stopped',at:'14 Dec 2026, 10:21',tok:640,cost:0.0027,k:'ref',done:2},
     {id:'r05',agent:'Pre-Visit Summarizer',model:'Sonnet 4.6',st:'completed',at:'14 Dec 2026, 09:47',tok:3920,cost:0.0168,k:'sum'},
-    {id:'r06',agent:'Service Note Drafter',model:'Sonnet 4.6',st:'stopped',at:'14 Dec 2026, 09:12',tok:310,cost:0.0013,k:'note',done:1},
+    {id:'r06',own:true,agent:'Service Note Drafter',model:'Sonnet 4.6',st:'stopped',at:'14 Dec 2026, 09:12',tok:310,cost:0.0013,k:'note',done:1},
     {id:'r07',agent:'Inbox Triage',model:'Haiku 4.5',st:'completed',at:'13 Dec 2026, 16:40',tok:1090,cost:0.0019,k:'inbox'},
     {id:'r08',agent:'Prior Auth Helper',model:'Opus 4.6',st:'failed',at:'13 Dec 2026, 15:05',tok:0,cost:0,k:'sum',reason:'Model not available',done:0},
-    {id:'r09',agent:'Care Gap Finder',model:'Sonnet 4.6',st:'completed',at:'13 Dec 2026, 14:22',tok:4410,cost:0.019,k:'gap'},
+    {id:'r09',own:true,agent:'Care Gap Finder',model:'Sonnet 4.6',st:'completed',at:'13 Dec 2026, 14:22',tok:4410,cost:0.019,k:'gap'},
     {id:'r10',agent:'Referral Creator',model:'Sonnet 4.6',st:'completed',at:'13 Dec 2026, 11:09',tok:2750,cost:0.0118,k:'ref'},
     {id:'r11',agent:'Pre-Visit Summarizer',model:'Sonnet 4.6',st:'failed',at:'13 Dec 2026, 10:31',tok:null,cost:null,k:'sum',reason:'Skill not available',done:0},
     {id:'r12',agent:'Service Note Drafter',model:'Sonnet 4.6',st:'completed',at:'12 Dec 2026, 15:50',tok:2210,cost:null,k:'note'},
-    {id:'r13',agent:'Inbox Triage',model:'Haiku 4.5',st:'failed',at:'12 Dec 2026, 13:14',tok:420,cost:0.0008,k:'inbox',reason:'Error',done:1},
-    {id:'r14',agent:'Care Gap Finder',model:'Sonnet 4.6',st:'completed',at:'12 Dec 2026, 09:36',tok:4050,cost:null,k:'gap'},
+    {id:'r13',own:true,agent:'Inbox Triage',model:'Haiku 4.5',st:'failed',at:'12 Dec 2026, 13:14',tok:420,cost:0.0008,k:'inbox',reason:'Error',done:1},
+    {id:'r14',own:true,agent:'Care Gap Finder',model:'Sonnet 4.6',st:'completed',at:'12 Dec 2026, 09:36',tok:4050,cost:null,k:'gap'},
     {id:'r15',agent:'Referral Creator',model:'Sonnet 4.6',st:'completed',at:'11 Dec 2026, 16:02',tok:2890,cost:0.0124,k:'ref'},
     {id:'r16',agent:'Pre-Visit Summarizer',model:'Sonnet 4.6',st:'completed',at:'11 Dec 2026, 10:44',tok:3870,cost:0.0165,k:'sum'},
-    {id:'r17',agent:'Inbox Triage',model:'Haiku 4.5',st:'stopped',at:'10 Dec 2026, 14:18',tok:260,cost:0.0005,k:'inbox',done:1},
-    {id:'r18',agent:'Care Gap Finder',model:'Sonnet 4.6',st:'completed',at:'10 Dec 2026, 09:05',tok:4320,cost:0.0185,k:'gap'},
-    {id:'r19',agent:'Care Gap Finder',model:'Sonnet 4.6',st:'completed',at:'12 Dec 2026, 11:21',tok:4180,cost:0.0179,k:'gap'},
-    {id:'r20',agent:'Care Gap Finder',model:'Sonnet 4.6',st:'replaced',at:'12 Dec 2026, 11:20',tok:4090,cost:0.0176,k:'gap',by:'r19'}
+    {id:'r17',agent:null,model:'Haiku 4.5',st:'stopped',at:'10 Dec 2026, 14:18',tok:260,cost:0.0005,k:'inbox',done:1},
+    {id:'r18',agent:null,model:'Sonnet 4.6',st:'completed',at:'10 Dec 2026, 09:05',tok:4320,cost:0.0185,k:'gap'},
+    {id:'r19',own:true,agent:'Care Gap Finder',model:'Sonnet 4.6',st:'completed',at:'12 Dec 2026, 11:21',tok:4180,cost:0.0179,k:'gap'},
+    {id:'r20',own:true,agent:'Care Gap Finder',model:'Sonnet 4.6',st:'replaced',at:'12 Dec 2026, 11:20',tok:4090,cost:0.0176,k:'gap',by:'r19'}
   ];
   var MON = {Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11};
-  var DUR = {r01:null,r02:3,r03:9,r04:900,r05:12,r06:4,r07:2,r08:0,r09:10,r10:8,r11:0,r12:6,r13:5,r14:9,r15:8,r16:13,r17:2,r18:9,r19:10,r20:9};
+  var DUR = {r01:null,r02:3,r03:9,r04:900,r05:12,r06:4,r07:2,r08:0,r09:10,r10:8,r11:0,r12:6,r13:5,r14:9,r15:8,r16:13,r17:2,r18:9,r19:10,r20:9,r21:6};
   RUNS.forEach(function(r){ var m=/^(\d+) (\w+) (\d+), (\d+):(\d+)$/.exec(r.at); r.ts=new Date(+m[3],MON[m[2]],+m[1],+m[4],+m[5]).getTime(); r.dur=DUR[r.id]; });
-  var ST = {running:['Running','&#9679;'],completed:['Completed','&#10003;'],stopped:['Stopped','&#9632;'],failed:['Failed','&#10005;'],timedout:['Timed out','&#9201;'],replaced:['Replaced','&#8635;']};
+  var ST = {running:['Running','&#9679;'],completed:['Completed','&#10003;'],stopped:['Stopped','&#9632;'],failed:['Failed','&#10005;'],replaced:['Replaced','&#8635;']};
   var CTX = {};
   function cx(key){ if(!CTX[key]) CTX[key]={key:key,page:0,f:{agent:'',status:'',model:'',from:'',to:''},err:'',sk:'ts',sd:-1,panel:false,pv:'normal',fixed:null,aid:null}; return CTX[key]; }
   var S = cx('page'); S.open=null; S.show=false; S.timer=null; S.live=0; S.back=null;
   function admin(){ return window.SEVIDA_ROLE !== 'care_manager'; }
-  function chip(st){ var m={running:['c-pri','d-ac','Running'],completed:['c-ok','d-ok','Completed'],stopped:['c-def','d-id','Stopped'],failed:['c-er','d-er','Failed'],timedout:['c-wa','d-wa','Timed out'],replaced:['c-def','d-id','Replaced']}[st]; return '<span class="chip '+m[0]+'"><span class="dot '+m[1]+'"></span> '+m[2]+'</span>'; }
-  function tok(r){ return r.tok==null ? NA : r.tok.toLocaleString('en-US'); }
-  function cost(r){ return r.cost==null ? NA : '$'+r.cost.toFixed(4); }
+  /* A care manager sees only the runs they started (Shriya Jain, 22 Dec 2026). An admin sees every run. */
+  function vis(r){ return admin() || r.own; }
+  function chip(st){ var m={running:['c-pri','d-ac','Running'],completed:['c-ok','d-ok','Completed'],stopped:['c-def','d-id','Stopped'],failed:['c-er','d-er','Failed'],replaced:['c-def','d-id','Replaced']}[st]; return '<span class="chip '+m[0]+'"><span class="dot '+m[1]+'"></span> '+m[2]+'</span>'; }
+  function tok(r){ if(r.st==='running') return '<span class="ag2-na">Running</span>'; return r.tok==null ? NA : r.tok.toLocaleString('en-US'); }
+  function cost(r){ if(r.st==='running') return '<span class="ag2-na">Running</span>'; return r.cost==null ? NA : '$'+r.cost.toFixed(4); }
   function fdur(r){
     if(r.st==='running') return '<span class="ag2-na">Running</span>';
     if(r.dur==null) return NA;
@@ -106959,7 +107008,7 @@ body.sp-edit-mode-active .vida-sparkle-widget-btn[data-usp] { display: none !imp
   function dTxt(iso){ var a=iso.split('-'); return (+a[2])+' '+MN[+a[1]-1]+' '+a[0]; }
   function filtered(C){
     var ag = C.fixed || C.f.agent;
-    var rows = RUNS.filter(function(r){ return (!ag||r.agent===ag)&&(!C.f.status||r.st===C.f.status)&&(!C.f.model||r.model===C.f.model)&&(!C.f.from||r.ts>=d0(C.f.from))&&(!C.f.to||r.ts<d0(C.f.to)+86400000); });
+    var rows = RUNS.filter(function(r){ return vis(r)&&(!ag||r.agent===ag)&&(!C.f.status||r.st===C.f.status)&&(!C.f.model||r.model===C.f.model)&&(!C.f.from||r.ts>=d0(C.f.from))&&(!C.f.to||r.ts<d0(C.f.to)+86400000); });
     var k=C.sk, d=C.sd;
     rows.sort(function(x,y){
       if(k==='dur'){
@@ -106971,7 +107020,7 @@ body.sp-edit-mode-active .vida-sparkle-widget-btn[data-usp] { display: none !imp
     });
     return rows;
   }
-  function agents(){ var o=[]; RUNS.forEach(function(r){ if(o.indexOf(r.agent)<0) o.push(r.agent); }); return o.sort(); }
+  function agents(){ var o=[]; RUNS.forEach(function(r){ if(vis(r) && r.agent && o.indexOf(r.agent)<0) o.push(r.agent); }); return o.sort(); }
   function models(){ var o=[]; RUNS.forEach(function(r){ if(o.indexOf(r.model)<0) o.push(r.model); }); return o.sort(); }
   function aidOf(name){ var A=window.AGENTS||[]; for(var i=0;i<A.length;i++){ if(A[i].name===name) return A[i].id; } return null; }
   function goPage(p){ var nv=document.querySelector('.nv[data-p="'+p+'"]'); if(nv) nv.click(); }
@@ -106980,7 +107029,7 @@ body.sp-edit-mode-active .vida-sparkle-widget-btn[data-usp] { display: none !imp
   var SVG_R='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>';
   var PV = [['normal','Normal'],['loading','List: loading'],['empty','List: no runs yet'],['error','List: error'],['dLoading','Details: loading'],['dError','Details: error'],['dNotfound','Details: not found']];
   function bar(){
-    return '<div class="rn-bar"><span class="rn-sample"><b>Sample data.</b> Every run, answer and cost on this page is made up for the mockup.</span>'
+    return '<div class="rn-bar"><span class="rn-sample"><b>Sample data.</b> Every run, answer and cost on this page is made up for the mockup. <b>After 21 Dec</b> marks what comes after the first release (Shriya Jain, 22 Dec 2026).</span>'
       + '<span class="rn-pv"><label for="rn-role">Preview as</label><select id="rn-role" onchange="rnV.role(this.value)"><option value="admin"'+(admin()?' selected':'')+'>Organization admin</option><option value="care_manager"'+(admin()?'':' selected')+'>Care manager (not an admin)</option></select>'
       + '<label for="rn-pv">Mockup state</label><select id="rn-pv" onchange="rnV.pv(this.value)">'+PV.map(function(p){return '<option value="'+p[0]+'"'+(S.pv===p[0]?' selected':'')+'>'+p[1]+'</option>';}).join('')+'</select></span></div>';
   }
@@ -106994,7 +107043,7 @@ body.sp-edit-mode-active .vida-sparkle-widget-btn[data-usp] { display: none !imp
   }
   function thp(label,tip){ return '<th scope="col" data-no-sort>'+label+(tip||'')+'</th>'; }
   function listHtml(C){
-    var tab=!!C.fixed, key=C.key, ncol=tab?6:7;
+    var tab=!!C.fixed, key=C.key, ncol=(tab?6:7)-(SHOW_MODEL?0:1);
     var rows=filtered(C), pages=Math.max(1,Math.ceil(rows.length/PAGE)); if(C.page>=pages) C.page=pages-1;
     var show=rows.slice(C.page*PAGE,C.page*PAGE+PAGE), chips='';
     function chipF(f,label,val){ return '<span class="ag2-chip">'+label+': '+esc(val)+' <button type="button" aria-label="Remove '+label+' filter" onclick="rnL.clear(\''+key+'\',\''+f+'\')">&#10005;</button></span>'; }
@@ -107003,12 +107052,12 @@ body.sp-edit-mode-active .vida-sparkle-widget-btn[data-usp] { display: none !imp
     if(C.f.model) chips+=chipF('model','Model',C.f.model);
     if(C.f.from||C.f.to) chips+=chipF('date','Started',(C.f.from&&C.f.from===C.f.to ? dTxt(C.f.from) : (C.f.from?dTxt(C.f.from):'any date')+' to '+(C.f.to?dTxt(C.f.to):'any date')));
     var head='<tr>'
-      +(tab?'':thp('Agent'))
-      +thp('Status',P('Label "Completed" is new. The requirements name only Running, Stopped and Failed. "Timed out" (after 15 minutes) and "Replaced" (the user asked for a new answer) come from the tech team, 17 Dec 2026. Open question 16.'))
+      +(tab?'':thp('Agent',P('Shows the agent that ran it. If the user picked no agent, it shows "Auto route". Runs saved before the fix show "Not recorded". Needs the fix by Jagruthi and Sai (Shriya Jain, 22 Dec 2026). Open question 20.')))
+      +thp('Status',P('Label "Completed" is new. The requirements name only Running, Stopped and Failed. "Replaced" (the user asked for a new answer) comes from the tech team, 17 Dec 2026. "Timed out" is not shown: today a run stopped by the 15 minute limit looks the same as "Stopped" (Shriya Jain, 22 Dec 2026). Open question 16.'))
       +th(C,'Started','ts',P('Column is new. The tech team says a start time is saved (17 Dec 2026), but on 15 Dec it said only the created time is saved. Not seen in a real run record. Open question 20. Newest first by default; click to reverse.'))
-      +th(C,'Duration','dur',P('Column is new. The tech team says the end time is saved and Duration is the whole run (17 Dec 2026). Not seen in a real run record. Open question 14. Click to show the longest runs first.'))
-      +thp('Model')+thp('Tokens')+thp('Cost')+'</tr>';
-    var inner='<div class="ag2-top"><div class="ag2-t2">List of Runs'+(C.pv==='loading'?'':' ('+(C.pv==='empty'||C.pv==='error'?0:rows.length)+')')+'</div>'
+      +th(C,'Duration','dur',P('Help text: "For a conversation, the time of the last reply." (Shriya Jain, 22 Dec 2026). Column is new. The tech team says the end time is saved and Duration is the whole run (17 Dec 2026). Not seen in a real run record. Open question 14. Click to show the longest runs first.'))
+      +(SHOW_MODEL?thp('Model'):'')+thp('Tokens')+thp('Cost')+'</tr>';
+    var inner='<div class="ag2-top"><div class="ag2-t2">'+((!tab&&!admin())?'List of Your Runs':'List of Runs')+(C.pv==='loading'?'':' ('+(C.pv==='empty'||C.pv==='error'?0:rows.length)+')')+(tab?A21('The Runs tab on each agent page.'):(admin()?A21('The admin view of every run in the organization. The first release shows each user only their own runs.'):P('In the first release (21 Dec) each user sees only the runs they started (Shriya Jain, 22 Dec 2026). The PRD says admin only (decision D1) and needs to change.')))+'</div>'
       +'<div class="ag2-tools"><button type="button" class="ag2-filter" onclick="rnL.panel(\''+key+'\',1)">'+SVG_F+'Filter</button>'
       +'<button type="button" class="ag2-filter" aria-label="Refresh runs" onclick="rnL.refresh(\''+key+'\')">'+SVG_R+'Refresh</button></div></div>'
       +'<div class="ag2-af"><span>Active Filters:</span>'+(chips?chips+'<button type="button" class="ag2-clear" onclick="rnL.clearAll(\''+key+'\')">Clear Filters</button>':'<i>No active filters</i>')+'</div>'
@@ -107018,13 +107067,13 @@ body.sp-edit-mode-active .vida-sparkle-widget-btn[data-usp] { display: none !imp
     else if(C.pv==='empty' || (!show.length && !C.f.agent && !C.f.status && !C.f.model && !C.f.from && !C.f.to)) inner+='<tr><td colspan="'+ncol+'" class="ag2-empty">No runs yet. Runs appear here after '+(tab?'this agent runs':'an agent runs')+'.'+P('Exact text is new.')+'</td></tr>';
     else if(!show.length) inner+='<tr><td colspan="'+ncol+'" class="ag2-empty">No runs match these filters. <button type="button" class="ag2-clear" onclick="rnL.clearAll(\''+key+'\')">Clear filters</button>'+P('Exact text and button are new.')+'</td></tr>';
     else show.forEach(function(r){
-      var from=tab?C.aid:'', aid=aidOf(r.agent);
-      var agentCell = aid ? '<a href="#" class="ag2-a" onclick="rnV.agent(event,\''+esc(r.agent)+'\')">'+esc(r.agent)+'</a>' : esc(r.agent);
+      var from=tab?C.aid:'', aid=admin()?aidOf(r.agent):null;
+      var agentCell = aid ? '<a href="#" class="ag2-a" onclick="rnV.agent(event,\''+esc(r.agent)+'\')">'+esc(r.agent)+'</a>' : (r.agent ? esc(r.agent) : NA);
       inner+='<tr class="rn-row" tabindex="0" onclick="rnV.open(\''+r.id+'\',\''+from+'\')" onkeydown="if(event.target===this&&event.key===\'Enter\')rnV.open(\''+r.id+'\',\''+from+'\')">'
         +(tab?'':'<td>'+agentCell+'</td>')
         +'<td><div class="ag2-st">'+chip(r.st)+'</div></td>'
         +'<td><a href="#" class="ag2-a" onclick="event.preventDefault();event.stopPropagation();rnV.open(\''+r.id+'\',\''+from+'\')">'+esc(r.at)+'</a></td>'
-        +'<td>'+fdur(r)+'</td><td>'+esc(r.model)+'</td><td>'+tok(r)+'</td><td>'+cost(r)+'</td></tr>';
+        +'<td>'+fdur(r)+'</td>'+(SHOW_MODEL?'<td>'+esc(r.model)+'</td>':'')+'<td>'+tok(r)+'</td><td>'+cost(r)+'</td></tr>';
     });
     var n=(C.pv==='normal')?rows.length:0;
     inner+='</tbody></table></div><div class="ag2-foot"><span>'+(n?(C.page*PAGE+1)+'&ndash;'+Math.min(n,(C.page+1)*PAGE)+' of '+n:'0 of 0')+'</span>'
@@ -107034,9 +107083,9 @@ body.sp-edit-mode-active .vida-sparkle-widget-btn[data-usp] { display: none !imp
       function sel(id,label,opts,cur){ return '<div><label for="'+id+'">'+label+'</label><select id="'+id+'"><option value="">All</option>'+opts.map(function(o){return '<option value="'+esc(o[0])+'"'+(o[0]===cur?' selected':'')+'>'+esc(o[1])+'</option>';}).join('')+'</select></div>'; }
       h+='<div class="ag2-ovl" onclick="if(event.target===this)rnL.panel(\''+key+'\',0)"><div class="ag2-fp" role="dialog" aria-label="Filters"><div class="ag2-fh"><span>Filters</span><button type="button" aria-label="Close filters" onclick="rnL.panel(\''+key+'\',0)">&#9421;</button></div><div class="ag2-fb">'
         +(tab?'':sel('rnf-agent','Agent',agents().map(function(a){return [a,a];}),C.f.agent))
-        +sel('rnf-status','Status',['running','completed','stopped','failed','timedout','replaced'].map(function(s){return [s,ST[s][0]];}),C.f.status)
-        +sel('rnf-model','Model',models().map(function(m){return [m,m];}),C.f.model)
-        +'<div class="rn-dt"><div class="rn-dh">Started'+P('Date filter is new. The tech team recommends filters for status, agent and date. No requirement asks for it. Open question 17.')+'</div>'
+        +sel('rnf-status','Status',['running','completed','stopped','failed','replaced'].map(function(s){return [s,ST[s][0]];}),C.f.status)
+        +(SHOW_MODEL?sel('rnf-model','Model',models().map(function(m){return [m,m];}),C.f.model):'')
+        +'<div class="rn-dt"><div class="rn-dh">Started'+P('Date filter is new. The tech team recommends filters for status, agent and date. No requirement asks for it. Open question 17.')+A21('The date filter.')+'</div>'
         +'<div class="rn-dg"><div><label for="rnf-from">From</label><input type="date" id="rnf-from" value="'+esc(C.f.from)+'"></div><div><label for="rnf-to">To</label><input type="date" id="rnf-to" value="'+esc(C.f.to)+'"></div></div>'
         +(C.err?'<div class="rn-err" role="alert">'+esc(C.err)+'</div>':'')+'</div>'
         +'<div class="ag2-fbt"><button type="button" class="b p" onclick="rnL.apply(\''+key+'\')">Apply</button><button type="button" class="b" onclick="rnL.panel(\''+key+'\',0)">Cancel</button></div></div></div></div>';
@@ -107044,18 +107093,18 @@ body.sp-edit-mode-active .vida-sparkle-widget-btn[data-usp] { display: none !imp
     return h;
   }
   function steps(r){
-    var all=STEPS[r.k], n = (r.st==='completed'||r.st==='replaced') ? all.length : (r.done||0), h='';
+    var all=STEPS[r.k], n = r.st==='failed' ? 0 : ((r.st==='completed'||r.st==='replaced') ? all.length : (r.done||0)), h='';
     if(r.st==='running') n = Math.min(all.length, S.live);
     h+='<div id="rn-steps">';
     for(var i=0;i<n;i++) h+='<div class="ag2-run"><span class="ag2-pkn" aria-hidden="true">'+(i+1)+'</span><span>'+esc(all[i])+'</span></div>';
     if(r.st==='running' && n<all.length) h+='<div class="ag2-run"><span class="ag2-pkn" aria-hidden="true">'+(n+1)+'</span><span>'+esc(all[n])+'</span><span class="ag2-na">in progress</span></div>';
-    if(!n && r.st!=='running') h+='<div class="ag2-ro" style="border-bottom:0;">No steps ran. '+NA+'</div>';
+    if(!n && r.st!=='running') h+='<div class="ag2-ro" style="border-bottom:0;">'+(r.st==='failed' ? 'Steps were not saved for this run.' : 'No steps ran. '+NA)+'</div>';
     return h+'</div>';
   }
   function ro(v){ return '<div class="ag2-ro">'+v+'</div>'; }
   function F(label,ctl,o){ o=o||{}; return '<div class="ag2-f'+(o.full?' ag2-full':'')+'"><label>'+label+(o.tag||'')+'</label><div class="ag2-c">'+ctl+'</div></div>'; }
   function details(){
-    var r=RUNS.filter(function(x){return x.id===S.open;})[0]; if(!r) return notFound();
+    var r=RUNS.filter(function(x){return x.id===S.open;})[0]; if(!r || !vis(r)) return notFound();
     var crumb = S.back
       ? '<div class="ag2-crumb"><a onclick="rnV.toAgents()" tabindex="0" role="link" onkeydown="if(event.key===\'Enter\')rnV.toAgents()">Application Agents</a> &rsaquo; <a onclick="rnV.back()" tabindex="0" role="link" onkeydown="if(event.key===\'Enter\')rnV.back()">'+esc(S.back.name)+'</a> &rsaquo; <b>Run</b></div>'
       : '<div class="ag2-crumb"><a onclick="rnV.back()" tabindex="0" role="link" onkeydown="if(event.key===\'Enter\')rnV.back()">Runs</a> &rsaquo; <b>Run</b></div>';
@@ -107065,22 +107114,22 @@ body.sp-edit-mode-active .vida-sparkle-widget-btn[data-usp] { display: none !imp
     var hasAns = r.st==='completed'||r.st==='replaced', ans;
     if(!hasAns) ans=ro(NA);
     else if(S.show) ans=ro(esc(ANS[r.k]))+'<div class="ag2-btns" style="margin:12px 0 0;justify-content:flex-start;"><button type="button" class="b" onclick="rnV.ans(0)">Hide answer</button></div>';
-    else ans='<div class="ag2-btns" style="margin:0;justify-content:flex-start;"><button type="button" class="b" onclick="rnV.ans(1)">Show answer</button>'+P('Answer is hidden until the admin clicks. No requirement says this. Decision D2.')+'</div><div class="ag2-note">The answer can contain patient data. It is shown only when you choose.</div>';
-    var tail = r.st==='running' ? '<div class="ag2-note" style="margin:8px 0 0;">Running. Steps appear below as the agent works.</div>' : (r.st==='stopped' ? '<div class="ag2-note" style="margin:8px 0 0;">Stopped before it finished.</div>' : (r.st==='timedout' ? '<div class="ag2-note" style="margin:8px 0 0;">Stopped after 15 minutes. This is the longest a run can take.</div>' : (r.st==='replaced' ? '<div class="ag2-note" style="margin:8px 0 0;">The user asked for a new answer, so this run was replaced.</div>' : '')));
-    var aid=aidOf(r.agent);
-    var agentVal = aid ? '<a href="#" class="ag2-a" onclick="rnV.agent(event,\''+esc(r.agent)+'\')">'+esc(r.agent)+'</a>' : esc(r.agent);
-    return crumb+'<div class="ag2-card"><div class="ag2-dh"><h1 class="ag2-h1">'+esc(r.agent)+'</h1><div class="ag2-dr"><div class="ag2-st">'+chip(r.st)+'</div></div></div>'
+    else ans='<div class="ag2-btns" style="margin:0;justify-content:flex-start;"><button type="button" class="b" onclick="rnV.ans(1)">Show answer</button>'+P('Answer is hidden until the admin clicks, and opening it is recorded in the audit log (who, which run, when). No requirement says this. Shriya Jain lists the logging as a decision (22 Dec 2026). Decision D2.')+'</div><div class="ag2-note">The answer can contain patient data. It is shown only when you choose. Opening it is recorded in the audit log.</div>';
+    var tail = r.st==='running' ? '<div class="ag2-note" style="margin:8px 0 0;">Running. Steps appear below as the agent works.</div>' : (r.st==='stopped' ? '<div class="ag2-note" style="margin:8px 0 0;">Stopped before it finished.</div>' : (r.st==='replaced' ? '<div class="ag2-note" style="margin:8px 0 0;">The user asked for a new answer, so this run was replaced.</div>' : ''));
+    var aid=admin()?aidOf(r.agent):null;
+    var agentVal = aid ? '<a href="#" class="ag2-a" onclick="rnV.agent(event,\''+esc(r.agent)+'\')">'+esc(r.agent)+'</a>' : (r.agent ? esc(r.agent) : NA);
+    return crumb+'<div class="ag2-card"><div class="ag2-dh"><h1 class="ag2-h1">'+esc((r.agent||'Run')+' on '+r.at.replace(', ',' at '))+P('Title is new: the agent name and the start time, so each run is easy to recognise (Shriya Jain, 22 Dec 2026).')+'</h1><div class="ag2-dr">'+A21('The run details page, with the steps and "Show answer".')+'<div class="ag2-st">'+chip(r.st)+'</div></div></div>'
       +tail
       +'<div class="ag2-grid" style="margin-top:22px;">'
-      +(r.st==='failed' ? F('Failure reason',ro('<b>'+esc(r.agent)+'</b> failed. Reason: '+esc(r.reason)+'.'),{full:1}) : '')
+      +(r.st==='failed' ? F('Failure reason',ro('<b>'+esc(r.agent)+'</b> failed. Reason: '+esc(r.reason)+'.'),{full:1,tag:A21('Clear failure reasons such as "Model not available". Today the page shows the raw error text.')}) : '')
       +F('Agent',ro(agentVal))
       +F('Started',ro(esc(r.at)))
-      +(r.st==='replaced' ? F('Replaced by',ro('<a href="#" class="ag2-a" onclick="event.preventDefault();rnV.open(\''+r.by+'\','+(S.back?'\''+S.back.aid+'\'':'\'\'')+')">'+esc(RUNS.filter(function(x){return x.id===r.by;})[0].at)+'</a>'),{tag:P('Field is new. The tech team says a regenerated answer starts a new run and marks the old one replaced. Open question 16.')}) : '')
-      +F('Duration',ro(fdur(r)),{tag:P('Field is new. The tech team says the end time is saved and Duration is the whole run (17 Dec 2026). Not seen in a real run record. Open question 14.')})
-      +F('Model',ro(esc(r.model))+'<div class="ag2-note">The model that answered.</div>')
+      +(r.st==='replaced' ? F('Replaced by',ro('<a href="#" class="ag2-a" onclick="event.preventDefault();rnV.open(\''+r.by+'\','+(S.back?'\''+S.back.aid+'\'':'\'\'')+')">'+esc(RUNS.filter(function(x){return x.id===r.by;})[0].at)+'</a>'),{tag:P('Field is new. The tech team says a regenerated answer starts a new run and marks the old one replaced. Open question 16.')+A21('The "Replaced by" link. The system does not save it yet.')}) : '')
+      +F('Duration',ro(fdur(r))+'<div class="ag2-note">For a conversation, the time of the last reply.</div>',{tag:P('Field is new. The tech team says the end time is saved and Duration is the whole run (17 Dec 2026). Not seen in a real run record. Open question 14.')})
+      +(SHOW_MODEL?F('Model',ro(esc(r.model))+'<div class="ag2-note">The model that answered.</div>'):'')
       +F('Tokens',ro(tok(r)),{tag:(r.st==='running'?U('Whether tokens are known while a run is still going.'):'')})
       +F('Cost',ro(cost(r)))
-      +'<div class="ag2-sec">Steps taken'+U('The tech team says the steps belong to the run (17 Dec 2026). Whether the steps of a finished run are stored, with their text, is not confirmed (open question 3). Step names are sample text.')+'</div>'
+      +'<div class="ag2-sec">Steps taken'+U('The tech team says the steps belong to the run (17 Dec 2026). Whether the steps of a finished run are stored, with their text, is not confirmed (open question 3). Step names are sample text. Shriya Jain says a failed run has no saved steps (22 Dec 2026). Not confirmed with tech.')+'</div>'
       +'<div class="ag2-full">'+steps(r)+'</div>'
       +'<div class="ag2-sec">Answer</div>'
       +'<div class="ag2-full">'+ans+'</div>'
@@ -107089,11 +107138,10 @@ body.sp-edit-mode-active .vida-sparkle-widget-btn[data-usp] { display: none !imp
   function render(){
     var w=document.getElementById('rn-wrap'); if(!w) return;
     var h=bar();
-    if(!admin()) h+=notFound();
-    else if(S.open) h+=details();
+    if(S.open) h+=details();
     else h+=listHtml(S);
     w.innerHTML=h;
-    var nv=document.querySelector('.nv[data-p="runs"]'); if(nv) nv.style.display=admin()?'':'none';
+    var nv=document.querySelector('.nv[data-p="runs"]'); if(nv) nv.style.display='';
     live();
   }
   function draw(C){
@@ -107103,7 +107151,7 @@ body.sp-edit-mode-active .vida-sparkle-widget-btn[data-usp] { display: none !imp
   function live(){
     if(S.timer){ clearInterval(S.timer); S.timer=null; }
     var r=S.open && RUNS.filter(function(x){return x.id===S.open;})[0];
-    if(!r || !r.live || r.st!=='running' || S.pv!=='normal' || !admin()) return;
+    if(!r || !r.live || r.st!=='running' || S.pv!=='normal') return;
     S.timer=setInterval(function(){
       if(!document.getElementById('rn-steps')||!document.getElementById('pg-runs').classList.contains('on')) return;
       var all=STEPS[r.k];
